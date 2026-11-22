@@ -42,9 +42,14 @@ class DemoResultsSeeder extends Seeder
             ]);
 
             $cards = collect(range(1, 4))->map(fn ($i) => Card::create([
-                'project_id' => $project->id, 'position' => $i, 'instructions' => "Task $i",
-                'ask_success' => true, 'ask_difficulty' => true, 'ask_notes' => true,
-                'ask_file' => false, 'required' => true,
+                'project_id' => $project->id,
+                'position' => $i,
+                'title' => "Task $i",
+                'instructions' => "Task $i",
+                'ask_ease' => true,
+                'ask_notes' => true,
+                'ask_file' => false,
+                'required' => true,
             ]));
 
             foreach (range(1, 15) as $n) {

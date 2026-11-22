@@ -5,9 +5,11 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 
 class Invitation extends Model
 {
+    use HasFactory;
     public const ACTIVE = 'active';
     public const DISABLED = 'disabled';
 
