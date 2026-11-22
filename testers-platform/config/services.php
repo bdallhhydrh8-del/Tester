@@ -35,4 +35,11 @@ return [
         ],
     ],
 
+        'ai' => [
+        'driver' => env('AI_DRIVER', 'fake'),          // fake | gemini
+        'key' => env('GEMINI_API_KEY'),
+        'model' => env('AI_MODEL', 'gemini-2.5-flash'),
+        'timeout' => (int) env('AI_TIMEOUT', 45),      // keep below the job timeout (60)
+    ],
+
 ];
