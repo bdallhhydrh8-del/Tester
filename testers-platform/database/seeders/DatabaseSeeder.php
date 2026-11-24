@@ -18,7 +18,8 @@ class DatabaseSeeder extends Seeder
             // Each dev adds their own seeder here, in this order:
             // $this->call(DemoProjectsSeeder::class);       // Dev 2: projects, cards, settings
             // $this->call(DemoParticipationSeeder::class);  // Dev 3: accesses and responses
-            // $this->call(DemoIssuesSeeder::class);         // Dev 4: issues
+            $this->call(DemoResultsSeeder::class);  // accesses and responses
+            $this->call(DemoIssuesSeeder::class);   // Dev 4: issues         // Dev 4: issues
         }
     }
 }

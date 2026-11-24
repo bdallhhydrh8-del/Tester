@@ -12,9 +12,19 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
 
+
 class GenerateProjectSummaryTest extends TestCase
 {
     use RefreshDatabase;
+    use \Tests\Concerns\BuildsProjectData;
+
+    private int $pid;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->pid = $this->project()->id;
+    }
 
     private function makeSource(array $notes): ProjectNotesSource
     {

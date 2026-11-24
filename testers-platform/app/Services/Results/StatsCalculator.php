@@ -7,7 +7,7 @@ use Illuminate\Support\Collection;
 class StatsCalculator
 {
     /**
-     * @param  array<int, array{duration_seconds: ?int, success: ?bool, difficulty: ?int}>  $answers  submitted answers only
+     * @param  array<int, array{duration_seconds: ?int, success: ?bool, ease: ?int}>  $answers  submitted answers only
      */
     public function taskStats(array $answers, int $idleCapSeconds): array
     {
@@ -22,7 +22,7 @@ class StatsCalculator
             'avg_seconds' => $times->isEmpty() ? null : (int) round($times->avg()),
             'median_seconds' => $this->median($times),
             'success_rate' => $count ? (int) round($rows->where('success', true)->count() / $count * 100) : null,
-            'avg_difficulty' => $count ? round($rows->avg('difficulty'), 1) : null,
+            'avg_ease' => $count ? round($rows->avg('ease'), 1) : null,
         ];
     }
 
