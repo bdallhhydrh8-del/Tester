@@ -5,9 +5,13 @@ namespace App\Models;
 use App\Enums\ProjectStatus;
 use App\Enums\ProjectType;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+
 
 class Project extends Model
 {
+    use HasFactory;
+
     protected $fillable = ['name', 'type', 'link', 'note', 'status', 'created_by'];
 
     protected $attributes = [
