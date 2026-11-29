@@ -7,7 +7,7 @@ use Illuminate\Support\Arr;
 class DashboardBuilder
 {
     public function __construct(
-        private float $mediumRatio = 1.25,
+        private float $mediumRatio = 1.5,
         private float $veryHighRatio = 2.0,
         private int $slowestCount = 3,
     ) {}
@@ -32,7 +32,7 @@ class DashboardBuilder
             'ended_early' => $started->where('status', 'ended_early')->count(),
             'in_progress' => $started->where('status', 'in_progress')->count(),
             'avg_total_seconds' => $this->averageTotalSeconds($accesses),
-            'device_split' => $started->groupBy(fn ($a) => $a['device_type'] ?? 'unknown')->map->count()->all(),
+            'device_split' => $started->groupBy(fn($a) => $a['device_type'] ?? 'unknown')->map->count()->all(),
             'slowest_tasks' => $this->slowestTasks($taskStats),
             'slowest_task' => $this->slowest($taskStats), // kept for the existing front end
         ];
@@ -43,9 +43,9 @@ class DashboardBuilder
     {
         $totals = collect($accesses)
             ->where('status', 'finished')
-            ->reject(fn ($a) => $a['has_idle'] ?? false)
+            ->reject(fn($a) => $a['has_idle'] ?? false)
             ->pluck('total_seconds')
-            ->filter(fn ($s) => $s !== null);
+            ->filter(fn($s) => $s !== null);
 
         return $totals->isEmpty() ? null : (int) round($totals->avg());
     }
@@ -61,7 +61,7 @@ class DashboardBuilder
         $timed = collect($taskStats)->whereNotNull('avg_seconds')->values();
 
         return $timed
-            ->map(fn ($t, $i) => Arr::only($t, ['card_id', 'position', 'title', 'avg_seconds']) + [
+            ->map(fn($t, $i) => Arr::only($t, ['card_id', 'position', 'title', 'avg_seconds']) + [
                 'obstacle_level' => $this->obstacleLevel($t['avg_seconds'], $timed->except($i)->pluck('avg_seconds')->all()),
             ])
             ->sortByDesc('avg_seconds')->take($this->slowestCount)->values()->all();

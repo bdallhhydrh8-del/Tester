@@ -32,6 +32,8 @@ class ResultsService
                 return null; // a removed card nobody answered is hidden (FR-P10)
             }
 
+
+
             return $card
                 + ['reached' => $rows->pluck('tester_number')->unique()->count()]
                 + $this->stats->taskStats($rows->where('submitted', true)->values()->all(), $cap);
@@ -44,8 +46,17 @@ class ResultsService
         $this->header($project);
         $tasks = collect($this->data->cards($project))->where('removed', false)->count();
 
-        return collect($this->accessesWithTotals($project, $filters))->map(fn ($a) => Arr::only($a, [
-            'access_id', 'tester_number', 'attempt', 'link_name', 'status', 'device_type', 'browser', 'os', 'started_at', 'finished_at',
+        return collect($this->accessesWithTotals($project, $filters))->map(fn($a) => Arr::only($a, [
+            'access_id',
+            'tester_number',
+            'attempt',
+            'link_name',
+            'status',
+            'device_type',
+            'browser',
+            'os',
+            'started_at',
+            'finished_at',
             'total_seconds',
         ]) + [
             'answered_count' => $a['answered_count'],
@@ -73,7 +84,7 @@ class ResultsService
             'started_at' => $a['started_at'],
             'finished_at' => $a['finished_at'],
             'answers' => collect($found['answers'])->where('submitted', true)->sortBy('card_position')->values()
-                ->map(fn ($r) => [
+                ->map(fn($r) => [
                     'position' => $r['card_position'],
                     'title' => $r['card_title'],
                     'instructions' => $r['instructions'],
@@ -107,9 +118,13 @@ class ResultsService
         $longest = $rows->where('has_idle', false)->sortByDesc('total_seconds')->first();
 
         return [
-            'testers' => $rows->map(fn ($a) => [
-                'access_id' => $a['access_id'], 'tester_number' => $a['tester_number'], 'attempt' => $a['attempt'],
-                'status' => $a['status'], 'total_seconds' => $a['total_seconds'], 'possibly_idle' => $a['has_idle'],
+            'testers' => $rows->map(fn($a) => [
+                'access_id' => $a['access_id'],
+                'tester_number' => $a['tester_number'],
+                'attempt' => $a['attempt'],
+                'status' => $a['status'],
+                'total_seconds' => $a['total_seconds'],
+                'possibly_idle' => $a['has_idle'],
             ])->all(),
             'average_seconds' => $this->dashboards->averageTotalSeconds($rows->all()),
             'longest_seconds' => $longest['total_seconds'] ?? null,
@@ -127,16 +142,20 @@ class ResultsService
 
         return collect($this->data->answers($project))
             ->where('submitted', true)
-            ->when($ids, fn ($c) => $c->whereIn('id', $ids))
+            ->when($ids, fn($c) => $c->whereIn('id', $ids))
             ->map(function ($a) {
                 $note = trim((string) ($a['notes'] ?? ''));
                 $problem = trim((string) ($a['problem_description'] ?? ''));
                 $text = $note !== '' ? $note : $problem;
 
                 return $text === '' ? null : [
-                    'id' => $a['id'], 'tester_number' => $a['tester_number'], 'attempt' => $a['attempt'],
-                    'card_position' => $a['card_position'], 'card_title' => $a['card_title'],
-                    'kind' => $note !== '' ? 'note' : 'problem', 'problem_reason' => $a['problem_reason'],
+                    'id' => $a['id'],
+                    'tester_number' => $a['tester_number'],
+                    'attempt' => $a['attempt'],
+                    'card_position' => $a['card_position'],
+                    'card_title' => $a['card_title'],
+                    'kind' => $note !== '' ? 'note' : 'problem',
+                    'problem_reason' => $a['problem_reason'],
                     'notes' => $text,
                 ];
             })->filter()->values()->all();
@@ -149,10 +168,21 @@ class ResultsService
 
         return collect($this->data->answers($project))
             ->where('submitted', true)
-            ->when($ids, fn ($c) => $c->whereIn('id', $ids))
-            ->map(fn ($a) => Arr::only($a, [
-                'tester_number', 'attempt', 'link_name', 'card_position', 'card_title', 'duration_seconds', 'success', 'ease',
-                'problem_reason', 'problem_description', 'notes', 'custom_answers', 'questions',
+            ->when($ids, fn($c) => $c->whereIn('id', $ids))
+            ->map(fn($a) => Arr::only($a, [
+                'tester_number',
+                'attempt',
+                'link_name',
+                'card_position',
+                'card_title',
+                'duration_seconds',
+                'success',
+                'ease',
+                'problem_reason',
+                'problem_description',
+                'notes',
+                'custom_answers',
+                'questions',
             ]))->values()->all();
     }
 
@@ -178,11 +208,13 @@ class ResultsService
         ];
     }
 
+ 
+
     private function accessesWithTotals(int $project, array $filters = []): array
     {
         $totals = $this->attemptTotals($this->data->answers($project, $filters));
 
-        return collect($this->data->accesses($project, $filters))->map(fn ($a) => $a + [
+        return collect($this->data->accesses($project, $filters))->map(fn($a) => $a + [
             'total_seconds' => $totals[$a['access_id']]['seconds'] ?? 0,
             'has_idle' => $totals[$a['access_id']]['idle'] ?? false,
             'answered_count' => $totals[$a['access_id']]['answered'] ?? 0,
@@ -193,18 +225,18 @@ class ResultsService
     {
         $cap = $this->data->idleCapSeconds();
 
-        return collect($answers)->where('submitted', true)->groupBy('access_id')->map(fn ($rows) => [
+        return collect($answers)->where('submitted', true)->groupBy('access_id')->map(fn($rows) => [
             'answered' => $rows->count(),
             'seconds' => (int) $rows->sum('duration_seconds'),
-            'idle' => $rows->contains(fn ($r) => ($r['duration_seconds'] ?? 0) > $cap),
+            'idle' => $rows->contains(fn($r) => ($r['duration_seconds'] ?? 0) > $cap),
         ])->all();
     }
 
     private function customAnswerList(array $questions, array $answers): array
     {
-        $byId = collect($questions)->keyBy(fn ($q) => (string) ($q['id'] ?? ''));
+        $byId = collect($questions)->keyBy(fn($q) => (string) ($q['id'] ?? ''));
 
-        return collect($answers)->map(fn ($answer, $id) => [
+        return collect($answers)->map(fn($answer, $id) => [
             'id' => (string) $id,
             'label' => $byId->get((string) $id)['label'] ?? (string) $id,
             'type' => $byId->get((string) $id)['type'] ?? null,
