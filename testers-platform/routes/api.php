@@ -20,6 +20,7 @@ use App\Http\Controllers\Api\TesterCardController;
 use App\Http\Controllers\Api\TesterController;
 use App\Http\Controllers\Api\TesterProjectController;
 use App\Http\Controllers\Api\UploadController;
+use App\Http\Controllers\Api\IssueController;
 use Illuminate\Support\Facades\Route;
 
 
@@ -129,7 +130,17 @@ Route::middleware(['auth:sanctum', 'role:admin'])->group(function () {
         Route::get('notes', NotesController::class);
         Route::get('summary', SummaryController::class);
         Route::post('export/csv', [ExportController::class, 'csv']);
-        Route::get('report', [ExportController::class, 'report']);
+        Route::get('results/times', [ResultsController::class, 'times']);
+        Route::post('report', [ExportController::class, 'report']);         // was GET; now takes selected_ids
+        Route::post('export/issues', [ExportController::class, 'issues']);
+        
+
+        // Issues (Dev 4): UC8
+        Route::get('/issues', [IssueController::class, 'index']);
+        Route::get('/issues/{issue}', [IssueController::class, 'show'])->whereNumber('issue');
+        Route::patch('/issues/{issue}/status', [IssueController::class, 'updateStatus'])->whereNumber('issue');
+        Route::put('/issues/{issue}/note', [IssueController::class, 'saveNote'])->whereNumber('issue');
+        Route::post('/issues/{issue}/merge', [IssueController::class, 'merge'])->whereNumber('issue');  
     });
 
     // Private files (tester screenshots)

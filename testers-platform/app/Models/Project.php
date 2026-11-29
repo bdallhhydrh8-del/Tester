@@ -39,4 +39,10 @@ class Project extends Model
     {
         return $this->hasMany(Card::class)->orderBy('position');
     }
+
+    public function accesses()
+{
+    return $this->hasMany(ProjectAccess::class);
+}
+
 }
