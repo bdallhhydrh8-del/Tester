@@ -23,9 +23,17 @@ class ResultsController extends Controller
         return ApiResponse::paged($this->results->testers($project, $r->filters()), $r->pageNumber(), $r->perPage());
     }
 
-    // GET /projects/{project}/results/testers/{number}
-    public function tester(int $project, int $number)
-    {
-        return ApiResponse::ok($this->results->testerDetail($project, $number));
-    }
+    // GET /projects/{project}/results/testers/{number}?access_id=   (access_id picks one attempt)
+public function tester(Request $request, int $project, int $number)
+{
+    $request->validate(['access_id' => 'sometimes|integer']);
+
+    return ApiResponse::ok($this->results->testerDetail($project, $number, $request->integer('access_id') ?: null));
 }
+
+// GET /projects/{project}/results/times   bar chart data (FR-R11)
+public function times(int $project)
+{
+    return ApiResponse::ok($this->results->times($project));
+}
+};

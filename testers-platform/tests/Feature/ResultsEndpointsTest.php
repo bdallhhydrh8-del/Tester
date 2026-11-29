@@ -2,22 +2,25 @@
 
 namespace Tests\Feature;
 
-use App\Enums\Role;
-use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\BuildsProjectData;
 use Tests\TestCase;
 
-// Uses only Dev 1's users table and role middleware, plus the fixture data source.
 class ResultsEndpointsTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabase, BuildsProjectData;
 
-    private function admin(): User
+    private array $s;
+
+    protected function setUp(): void
     {
-        return User::create([
-            'role' => Role::Admin, 'status' => 'active', 'name' => 'Admin',
-            'username' => 'admin-'.uniqid(), 'password' => 'secret-pass',
-        ]);
+        parent::setUp();
+        $this->s = $this->resultsScenario();
+    }
+
+    private function url(string $path = ''): string
+    {
+        return "/api/projects/{$this->s['project']->id}".$path;
     }
 
     private function asAdmin(): static
@@ -25,70 +28,96 @@ class ResultsEndpointsTest extends TestCase
         return $this->actingAs($this->admin(), 'sanctum');
     }
 
-    public function test_logged_out_user_gets_401(): void
+    public function test_logged_out_gets_401_and_a_tester_gets_403(): void
     {
-        $this->getJson('/api/projects/1/results/tasks')->assertUnauthorized();
+        $this->getJson($this->url('/results/tasks'))->assertUnauthorized();
+        $this->actingAs($this->s['t1'], 'sanctum')->getJson($this->url('/results/tasks'))->assertForbidden();
     }
 
-    public function test_a_tester_gets_403(): void
+    public function test_tasks_returns_one_row_per_card_with_the_srs_fields(): void
     {
-        $tester = User::create([
-            'role' => Role::Tester, 'status' => 'active', 'name' => 'T',
-            'phone' => '+10000000001', 'tester_number' => 1,
-        ]);
-
-        $this->actingAs($tester, 'sanctum')->getJson('/api/projects/1/results/tasks')->assertForbidden();
-    }
-
-    public function test_tasks_returns_one_row_per_card(): void
-    {
-        $this->asAdmin()->getJson('/api/projects/1/results/tasks')
-            ->assertOk()
-            ->assertJsonCount(4, 'data')
-            ->assertJsonStructure(['data' => [['position', 'reached', 'answers', 'avg_seconds', 'median_seconds', 'success_rate', 'avg_difficulty']], 'message']);
+        $this->asAdmin()->getJson($this->url('/results/tasks'))->assertOk()
+            ->assertJsonCount(3, 'data')
+            ->assertJsonStructure(['data' => [['position', 'title', 'reached', 'answers', 'avg_seconds', 'median_seconds', 'success_rate', 'avg_ease', 'no_count', 'problem_reasons', 'custom_questions']], 'message']);
     }
 
     public function test_testers_list_is_paged_filterable_and_private(): void
     {
-        $this->asAdmin()->getJson('/api/projects/1/results/testers?per_page=2')
-            ->assertOk()
-            ->assertJsonCount(2, 'data')
-            ->assertJsonPath('meta.total', 8)
-            ->assertJsonPath('meta.per_page', 2)
-            ->assertJsonMissingPath('data.0.name')
-            ->assertJsonMissingPath('data.0.phone');
+        $res = $this->asAdmin()->getJson($this->url('/results/testers?per_page=2'))->assertOk()
+            ->assertJsonCount(2, 'data')->assertJsonPath('meta.total', 4)->assertJsonPath('meta.per_page', 2)
+            ->assertJsonMissingPath('data.0.name')->assertJsonMissingPath('data.0.phone');
 
-        $this->asAdmin()->getJson('/api/projects/1/results/testers?tester_status=finished')
-            ->assertOk()->assertJsonPath('meta.total', 3);
+        foreach ([$this->s['t1'], $this->s['t2'], $this->s['t3']] as $t) {
+            $this->assertStringNotContainsString($t->phone, $res->getContent());
+            $this->assertStringNotContainsString($t->name, $res->getContent());
+        }
+
+        $this->getJson($this->url('/results/testers?tester_status=ended_early'))->assertOk()->assertJsonPath('meta.total', 1);
+        $this->getJson($this->url('/results/testers?tester_status=finished'))->assertJsonPath('meta.total', 1);
     }
 
     public function test_bad_filter_value_is_422(): void
     {
-        $this->asAdmin()->getJson('/api/projects/1/results/testers?tester_status=banana')->assertUnprocessable();
+        $this->asAdmin()->getJson($this->url('/results/testers?tester_status=banana'))->assertUnprocessable();
     }
 
     public function test_unknown_project_and_unknown_tester_are_404(): void
     {
-        $this->asAdmin()->getJson('/api/projects/99/dashboard')->assertNotFound();
-        $this->asAdmin()->getJson('/api/projects/1/results/testers/999')->assertNotFound();
+        $this->asAdmin()->getJson('/api/projects/99999/dashboard')->assertNotFound();
+        $this->getJson($this->url('/results/testers/999'))->assertNotFound();
     }
 
-    public function test_dashboard_report_notes_summary_and_overview_respond(): void
+    public function test_tester_detail_accepts_an_access_id(): void
     {
-        $this->asAdmin()->getJson('/api/projects/1/dashboard')->assertOk()->assertJsonPath('data.finished', 3);
-        $this->asAdmin()->getJson('/api/projects/1/report')->assertOk()->assertJsonCount(4, 'data.tasks');
-        $this->asAdmin()->getJson('/api/projects/1/notes')->assertOk()->assertJsonStructure(['data' => [['id', 'tester_number', 'notes']], 'meta']);
-        $this->asAdmin()->getJson('/api/projects/1/summary')->assertOk()->assertJsonPath('data.status', 'pending');
-        $this->asAdmin()->getJson('/api/overview')->assertOk()->assertJsonPath('data.live_projects', 2);
+        $this->asAdmin()->getJson($this->url('/results/testers/1'))->assertOk()->assertJsonPath('data.attempt', 2);
+        $this->getJson($this->url('/results/testers/1?access_id='.$this->s['a1']->id))->assertOk()
+            ->assertJsonPath('data.attempt', 1)->assertJsonCount(3, 'data.answers');
     }
 
-    public function test_csv_export_starts_with_bom_and_header_row(): void
+    public function test_dashboard_times_notes_summary_overview_and_report_respond(): void
     {
-        $response = $this->asAdmin()->post('/api/projects/1/export/csv');
-        $response->assertOk();
+        $this->asAdmin();
+        $this->getJson($this->url('/dashboard'))->assertOk()->assertJsonPath('data.finished', 1)->assertJsonPath('data.ended_early', 1);
+        $this->getJson($this->url('/results/times'))->assertOk()->assertJsonCount(4, 'data.testers');
+        $this->getJson($this->url('/notes'))->assertOk()->assertJsonStructure(['data' => [['id', 'tester_number', 'notes']], 'meta']);
+        $this->getJson($this->url('/summary'))->assertOk()->assertJsonPath('data.status', 'pending');
+        $this->getJson('/api/overview')->assertOk()->assertJsonPath('data.live_projects', 1)->assertJsonPath('data.registered_testers', 3);
+    }
 
-        $csv = $response->streamedContent();
+    public function test_report_returns_only_the_selected_notes(): void
+    {
+        $this->asAdmin();
+        $ids = collect($this->getJson($this->url('/notes'))->json('data'))->pluck('id');
+
+        $this->postJson($this->url('/report'), ['selected_ids' => [$ids[0]]])->assertOk()
+            ->assertJsonCount(3, 'data.tasks')->assertJsonCount(1, 'data.notes');
+        $this->postJson($this->url('/report'))->assertOk()->assertJsonCount($ids->count(), 'data.notes');
+    }
+
+    public function test_csv_export_has_bom_header_arabic_and_no_private_data(): void
+    {
+        $res = $this->asAdmin()->post($this->url('/export/csv'));
+        $res->assertOk();
+        $csv = $res->streamedContent();
+
         $this->assertStringStartsWith("\xEF\xBB\xBF", $csv);
-        $this->assertStringContainsString('tester_number,card_position,seconds,success,difficulty,notes', $csv);
+        $this->assertStringContainsString('tester_number,attempt,link_name,card_position,card_title,seconds,success,ease,problem_reason,problem_description,notes,custom_answers', $csv);
+        $this->assertStringContainsString('ممتاز', $csv);
+        $this->assertStringContainsString('الزر لا يعمل', $csv);
+        $this->assertStringNotContainsString($this->s['t1']->phone, $csv);
+        $this->assertStringNotContainsString($this->s['t1']->name, $csv);
+    }
+
+    public function test_issues_export_has_the_issue_columns_and_no_internal_note(): void
+    {
+        $this->s['issue']->update(['internal_note' => 'secret']);
+
+        $csv = $this->asAdmin()->post($this->url('/export/issues'))->streamedContent();
+
+        $this->assertStringStartsWith("\xEF\xBB\xBF", $csv);
+        $this->assertStringContainsString('issue_id,tester_number,attempt,card_position,card_title,reason,description,status', $csv);
+        $this->assertStringContainsString('الزر لا يعمل', $csv);
+        $this->assertStringNotContainsString('secret', $csv);
+        $this->assertStringNotContainsString($this->s['t2']->phone, $csv);
     }
 }

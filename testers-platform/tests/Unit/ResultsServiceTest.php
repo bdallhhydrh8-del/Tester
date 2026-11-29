@@ -2,129 +2,167 @@
 
 namespace Tests\Unit;
 
-use App\Services\Results\DashboardBuilder;
-use App\Services\Results\FixtureResultsDataSource;
 use App\Services\Results\ResultsService;
-use App\Services\Results\StatsCalculator;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+use Tests\Concerns\BuildsProjectData;
 use Tests\TestCase;
 
-// Extends the Laravel TestCase only because abort(404) needs the app. No database is used.
 class ResultsServiceTest extends TestCase
 {
+    use RefreshDatabase, BuildsProjectData;
+
+    private array $s;
     private ResultsService $service;
 
     protected function setUp(): void
     {
         parent::setUp();
-        $this->service = new ResultsService(new FixtureResultsDataSource, new StatsCalculator, new DashboardBuilder);
+        $this->s = $this->resultsScenario();
+        $this->service = app(ResultsService::class);
     }
 
-    public function test_task_stats_has_one_row_per_card_and_counts_reached_and_answers(): void
+    public function test_task_stats_cover_reached_answers_failures_reasons_and_custom_questions(): void
     {
-        $tasks = $this->service->taskStats(1);
+        $tasks = $this->service->taskStats($this->s['project']->id);
 
-        $this->assertCount(4, $tasks);
-        $this->assertSame([7, 7, 6, 4], array_column($tasks, 'reached'));
-        $this->assertSame([7, 6, 4, 3], array_column($tasks, 'answers'));
+        $this->assertCount(3, $tasks);
+        $this->assertSame([3, 2, 1], array_column($tasks, 'reached'));
+        $this->assertSame([4, 2, 1], array_column($tasks, 'answers'));
+
+        $this->assertSame(1, $tasks[0]['idle_flagged']);
+        $this->assertSame(70, $tasks[0]['avg_seconds']);
+        $this->assertEquals(60, $tasks[0]['median_seconds']);
+        $this->assertEquals(3.5, $tasks[0]['avg_ease']);
+
+        $this->assertSame(50, $tasks[1]['success_rate']);
+        $this->assertSame(1, $tasks[1]['no_count']);
+        $this->assertSame(1, $tasks[1]['problem_reasons']['other']);
+
+        $q1 = $tasks[2]['custom_questions'][0];
+        $this->assertSame('q1', $q1['id']);
+        $this->assertEquals(4.0, $q1['average']);
     }
 
-    public function test_idle_answer_is_flagged_and_left_out_of_the_averages(): void
+    public function test_a_removed_card_without_answers_is_hidden_but_one_with_answers_stays(): void
     {
-        $card2 = $this->service->taskStats(1)[1];
+        $this->card($this->s['project'], 4)->delete();
+        $this->assertCount(3, $this->service->taskStats($this->s['project']->id));
 
-        $this->assertSame(1, $card2['idle_flagged']);
-        $this->assertSame(100, $card2['avg_seconds']);
-        $this->assertEquals(100, $card2['median_seconds']);
+        $this->s['c3']->delete(); // has an answer
+        $this->assertCount(3, $this->service->taskStats($this->s['project']->id));
     }
 
-    public function test_device_filter_narrows_the_task_stats(): void
+    public function test_device_filter_narrows_the_stats(): void
     {
-        // phone testers with answers on card 1: testers 1, 3, 4 and 6 (tester 7 never started)
-        $phoneOnly = $this->service->taskStats(1, ['device_type' => 'phone']);
+        $desktop = $this->service->taskStats($this->s['project']->id, ['device_type' => 'desktop']);
 
-        $this->assertSame(4, $phoneOnly[0]['reached']);
+        $this->assertSame(1, $desktop[0]['reached']); // tester 2 only
     }
 
-    public function test_dashboard_counts_started_finished_and_device_split(): void
+    public function test_dashboard_summary(): void
     {
-        $d = $this->service->dashboard(1);
+        $d = $this->service->dashboard($this->s['project']->id);
 
-        $this->assertSame('Shop app', $d['project']['name']);
-        $this->assertSame(7, $d['started']);          // the not_started tester is left out
-        $this->assertSame(3, $d['finished']);
-        $this->assertSame(43, $d['completion_rate']);
-        $this->assertSame(['phone' => 4, 'desktop' => 3], $d['device_split']);
+        $this->assertSame(4, $d['started']);
+        $this->assertSame(1, $d['finished']);
+        $this->assertSame(1, $d['ended_early']);
+        $this->assertSame(2, $d['in_progress']);
+        $this->assertSame(25, $d['completion_rate']);
+        $this->assertSame(180, $d['avg_total_seconds']);
+        $this->assertSame(['phone' => 3, 'desktop' => 1], $d['device_split']);
+        $this->assertCount(3, $d['slowest_tasks']);
+        $this->assertSame(2, $d['slowest_tasks'][0]['position']);
     }
 
-    public function test_tester_list_exposes_only_whitelisted_fields(): void
+    public function test_tester_list_shows_attempts_totals_and_nothing_private(): void
     {
-        $list = $this->service->testers(1);
+        $list = collect($this->service->testers($this->s['project']->id));
 
-        $this->assertCount(8, $list);
+        $this->assertCount(4, $list);
+        $this->assertSame([1, 2], $list->where('tester_number', 1)->pluck('attempt')->values()->all());
+        $this->assertSame('Link B', $list->firstWhere('access_id', $this->s['a1b']->id)['link_name']);
+
+        $first = $list->firstWhere('access_id', $this->s['a1']->id);
+        $this->assertSame(180, $first['total_seconds']);
+        $this->assertSame(3, $first['answered_count']);
+        $this->assertSame(3, $first['tasks_total']);
+        $this->assertTrue($list->firstWhere('access_id', $this->s['a3']->id)['possibly_idle']);
+
         foreach ($list as $row) {
             $this->assertArrayNotHasKey('name', $row);
             $this->assertArrayNotHasKey('phone', $row);
             $this->assertArrayNotHasKey('invitation_id', $row);
         }
-        $this->assertSame(4, $list[0]['answered_count']);
     }
 
-    public function test_tester_detail_marks_the_idle_answer_and_orders_by_card(): void
+    public function test_tester_detail_tells_repeat_attempts_apart(): void
     {
-        $d = $this->service->testerDetail(1, 3);
+        $latest = $this->service->testerDetail($this->s['project']->id, 1);
+        $first = $this->service->testerDetail($this->s['project']->id, 1, $this->s['a1']->id);
 
-        $this->assertSame([1, 2, 3, 4], array_column($d['answers'], 'position'));
-        $this->assertSame([false, true, false, false], array_column($d['answers'], 'idle'));
+        $this->assertSame(2, $latest['attempt']);
+        $this->assertCount(1, $latest['answers']);
+        $this->assertSame(1, $first['attempt']);
+        $this->assertSame([1, 2, 3], array_column($first['answers'], 'position'));
+        $this->assertSame('4', $first['answers'][2]['custom_answers'][0]['answer']);
     }
 
-    public function test_tester_with_no_answers_yet_is_found_but_empty(): void
+    public function test_failed_task_detail_has_reason_description_and_issue_files(): void
     {
-        $this->assertSame([], $this->service->testerDetail(1, 7)['answers']);
+        $answers = $this->service->testerDetail($this->s['project']->id, 2)['answers'];
+
+        $this->assertFalse($answers[1]['success']);
+        $this->assertNull($answers[1]['ease']);
+        $this->assertSame('other', $answers[1]['problem_reason']);
+        $this->assertSame([$this->s['file']->id], $answers[1]['file_ids']);
     }
 
-    public function test_unknown_tester_is_404(): void
+    public function test_times_for_the_bar_chart(): void
+    {
+        $t = $this->service->times($this->s['project']->id);
+
+        $this->assertCount(4, $t['testers']);
+        $this->assertSame(180, $t['average_seconds']);
+        $this->assertSame(180, $t['longest_seconds']); // the 4000 s attempt is idle, so it is not "longest"
+    }
+
+    public function test_notes_include_problem_descriptions_and_respect_selection(): void
+    {
+        $all = $this->service->notes($this->s['project']->id);
+
+        $this->assertContains('ممتاز', array_column($all, 'notes'));
+        $this->assertContains('الزر لا يعمل', array_column($all, 'notes'));
+        $this->assertSame('problem', collect($all)->firstWhere('notes', 'الزر لا يعمل')['kind']);
+        $this->assertCount(1, $this->service->notes($this->s['project']->id, [$all[0]['id']]));
+    }
+
+    public function test_overview_cards_type_chart_and_recent_projects(): void
+    {
+        $this->project(['type' => 'app', 'status' => 'done']);
+        $this->project(['status' => 'disabled']);
+
+        $o = $this->service->overview();
+
+        $this->assertSame(1, $o['live_projects']);
+        $this->assertSame(1, $o['disabled_projects']);
+        $this->assertSame(1, $o['done_projects']);
+        $this->assertSame(3, $o['registered_testers']);
+        $this->assertSame([['type' => 'website', 'count' => 2], ['type' => 'app', 'count' => 1]], $o['projects_by_type']);
+        $this->assertCount(3, $o['recent_projects']);
+        $this->assertSame(0, $o['recent_projects'][0]['testers']);
+        $this->assertSame(3, collect($o['recent_projects'])->firstWhere('id', $this->s['project']->id)['testers']);
+    }
+
+    public function test_unknown_project_and_tester_are_404(): void
     {
         $this->expectException(NotFoundHttpException::class);
-        $this->service->testerDetail(1, 99);
+        $this->service->testerDetail($this->s['project']->id, 99);
     }
 
     public function test_unknown_project_is_404(): void
     {
         $this->expectException(NotFoundHttpException::class);
-        $this->service->dashboard(99);
-    }
-
-    public function test_notes_only_include_submitted_answers_with_text(): void
-    {
-        $notes = $this->service->notes(1);
-
-        $this->assertNotEmpty($notes);
-        foreach ($notes as $n) {
-            $this->assertNotSame('', trim($n['notes']));
-            $this->assertSame(['id', 'tester_number', 'card_position', 'notes'], array_keys($n));
-        }
-        $this->assertContains('ممتاز', array_column($notes, 'notes'));
-    }
-
-    public function test_export_answers_respect_selected_ids(): void
-    {
-        $all = $this->service->exportAnswers(1);
-        $firstId = $this->service->notes(1)[0]['id'];
-
-        $this->assertCount(1, $this->service->exportAnswers(1, [$firstId]));
-        $this->assertGreaterThan(1, count($all));
-        $this->assertArrayNotHasKey('name', $all[0]);
-    }
-
-    public function test_overview_covers_live_projects_and_an_empty_project_does_not_break_it(): void
-    {
-        $o = $this->service->overview();
-
-        $this->assertSame(2, $o['live_projects']);
-        $this->assertSame(4, $o['active_testers']);
-        $this->assertLessThanOrEqual(5, count($o['slowest_tasks']));
-        $this->assertSame(1, $o['slowest_tasks'][0]['project_id']);
-        $this->assertCount(3, $o['recent_activity']);
+        $this->service->dashboard(99999);
     }
 }
