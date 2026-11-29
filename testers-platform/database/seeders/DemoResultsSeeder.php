@@ -42,9 +42,14 @@ class DemoResultsSeeder extends Seeder
             ]);
 
             $cards = collect(range(1, 4))->map(fn ($i) => Card::create([
-                'project_id' => $project->id, 'position' => $i, 'instructions' => "Task $i",
-                'ask_success' => true, 'ask_difficulty' => true, 'ask_notes' => true,
-                'ask_file' => false, 'required' => true,
+                'project_id' => $project->id,
+                'position' => $i,
+                'title' => "Task $i",
+                'instructions' => "Task $i",
+                'ask_ease' => true,
+                'ask_notes' => true,
+                'ask_file' => false,
+                'required' => true,
             ]));
 
             foreach (range(1, 15) as $n) {
@@ -69,7 +74,7 @@ class DemoResultsSeeder extends Seeder
                         'project_access_id' => $access->id, 'card_id' => $card->id,
                         'card_snapshot' => $card->only(['instructions', 'position', 'required']),
                         'duration_seconds' => rand(1, 10) === 1 ? 4000 : rand(30, 300), // some idle
-                        'success' => (bool) rand(0, 1), 'difficulty' => rand(1, 5),
+                        'success' => (bool) rand(0, 1), 'ease' => rand(1, 5),
                         'notes' => rand(0, 2) ? "Note from tester $n on task {$card->position}" : null,
                         'submitted_at' => now(),
                     ]);

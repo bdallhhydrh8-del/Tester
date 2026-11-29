@@ -15,8 +15,7 @@ return new class extends Migration
             $table->unsignedInteger('position');  
             $table->string('title');              
             $table->text('instructions');
-            // yes / no
-            $table->boolean('ask_success')->default(true);    
+                
             $table->boolean('ask_difficulty')->default(true); 
             $table->boolean('ask_notes')->default(true);
             $table->boolean('ask_file')->default(false);      

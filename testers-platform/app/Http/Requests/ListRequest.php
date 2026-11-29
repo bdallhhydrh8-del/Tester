@@ -15,7 +15,7 @@ class ListRequest extends FormRequest
     {
         return [
             'device_type' => 'sometimes|string|max:20',
-            'tester_status' => 'sometimes|in:not_started,in_progress,finished',
+            'tester_status' => 'sometimes|in:not_started,in_progress,finished,ended_early',
             'invitation_id' => 'sometimes|integer',
             'page' => 'sometimes|integer|min:1',
             'per_page' => 'sometimes|integer|min:1|max:100',
