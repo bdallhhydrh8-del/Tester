@@ -122,6 +122,13 @@ Route::middleware(['auth:sanctum', 'role:admin'])->group(function () {
     // Results, overview, export (Dev 4)
     Route::get('/overview', OverviewController::class);
 
+    // Issues (Dev 4): UC8
+    Route::get('/issues', [IssueController::class, 'index']);
+    Route::get('/issues/{issue}', [IssueController::class, 'show'])->whereNumber('issue');
+    Route::patch('/issues/{issue}/status', [IssueController::class, 'updateStatus'])->whereNumber('issue');
+    Route::put('/issues/{issue}/note', [IssueController::class, 'saveNote'])->whereNumber('issue');
+    Route::post('/issues/{issue}/merge', [IssueController::class, 'merge'])->whereNumber('issue');  
+
     Route::prefix('projects/{project}')->where(['project' => '[0-9]+'])->group(function () {
         Route::get('dashboard', DashboardController::class);
         Route::get('results/tasks', [ResultsController::class, 'tasks']);
@@ -135,12 +142,6 @@ Route::middleware(['auth:sanctum', 'role:admin'])->group(function () {
         Route::post('export/issues', [ExportController::class, 'issues']);
         
 
-        // Issues (Dev 4): UC8
-        Route::get('/issues', [IssueController::class, 'index']);
-        Route::get('/issues/{issue}', [IssueController::class, 'show'])->whereNumber('issue');
-        Route::patch('/issues/{issue}/status', [IssueController::class, 'updateStatus'])->whereNumber('issue');
-        Route::put('/issues/{issue}/note', [IssueController::class, 'saveNote'])->whereNumber('issue');
-        Route::post('/issues/{issue}/merge', [IssueController::class, 'merge'])->whereNumber('issue');  
     });
 
     // Private files (tester screenshots)
