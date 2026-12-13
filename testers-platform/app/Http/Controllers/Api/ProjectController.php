@@ -27,11 +27,15 @@ class ProjectController extends Controller
     {
         $request->validate([
             'status' => ['nullable', Rule::enum(ProjectStatus::class)],
+            'created_by' => ['nullable', 'regex:/^(me|\d+)$/'],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
         ]);
 
         $projects = Project::query()
             ->when($request->query('status'), fn ($q, $status) => $q->where('status', $status))
+            ->when($request->query('created_by'), function ($q, $creator) use ($request) {
+                $q->where('created_by', $creator === 'me' ? $request->user()->id : (int) $creator);
+            })
             ->latest()
             ->paginate($request->integer('per_page', 15));
 

@@ -16,6 +16,21 @@ class TesterController extends Controller
     {
         $search = trim((string) $request->query('search', ''));
 
+        $filters = $request->validate([
+            'project_id' => 'sometimes|integer',
+            'invitation_id' => 'sometimes|integer',
+            'device_type' => 'sometimes|in:phone,tablet,desktop',
+            'tester_status' => 'sometimes|in:not_started,in_progress,finished,ended_early',
+        ]);
+
+        // column in project_accesses => requested value (only the filters that were sent)
+        $accessFilters = array_filter([
+            'project_id' => $filters['project_id'] ?? null,
+            'invitation_id' => $filters['invitation_id'] ?? null,
+            'device_type' => $filters['device_type'] ?? null,
+            'status' => $filters['tester_status'] ?? null,
+        ], fn ($value) => $value !== null);
+
         $testers = User::where('role', Role::Tester->value)
             ->select(['id', 'name', 'phone', 'tester_number', 'last_login_at', 'created_at'])
             ->when($search !== '', function ($query) use ($search) {
@@ -28,12 +43,23 @@ class TesterController extends Controller
                     }
                 });
             })
+            ->when($accessFilters !== [], function ($query) use ($accessFilters) {
+                // one attempt must match every filter that was sent
+                $query->whereExists(function ($sub) use ($accessFilters) {
+                    $sub->selectRaw('1')
+                        ->from('project_accesses as pa')
+                        ->whereColumn('pa.tester_id', 'users.id');
+
+                    foreach ($accessFilters as $column => $value) {
+                        $sub->where("pa.{$column}", $value);
+                    }
+                });
+            })
             ->orderBy('tester_number')
             ->paginate($this->perPage($request));
 
         return response()->json($testers);
     }
-
        public function show(int $id)
     {
         $tester = $this->findTester($id);
