@@ -8,7 +8,6 @@ use App\Models\User;
 use App\Support\PhoneNormalizer;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 
 class TesterController extends Controller
 {
@@ -34,7 +33,7 @@ class TesterController extends Controller
         return response()->json($testers);
     }
 
-       public function show(int $id)
+    public function show(int $id)
     {
         $tester = $this->findTester($id);
 
@@ -44,13 +43,41 @@ class TesterController extends Controller
             ->select('invitations.id', 'invitations.name', 'invitation_testers.joined_at')
             ->get();
 
-        // Dev 3 owns project_accesses. Remove this guard once the table is merged.
-        $accesses = Schema::hasTable('project_accesses')
-            ? DB::table('project_accesses')
-                ->where('tester_id', $tester->id)
-                ->select('id', 'project_id', 'invitation_id', 'status', 'started_at', 'finished_at', 'last_opened_at')
-                ->get()
-            : [];
+        // One row per attempt. The attempt number counts each project's attempts for this tester (1, 2, 3 ...).
+        $attempts = [];
+
+        $accesses = DB::table('project_accesses as pa')
+            ->join('projects as p', 'p.id', '=', 'pa.project_id')
+            ->leftJoin('invitations as i', 'i.id', '=', 'pa.invitation_id')
+            ->where('pa.tester_id', $tester->id)
+            ->orderBy('pa.id')
+            ->select([
+                'pa.id',
+                'pa.project_id',
+                'p.name as project_name',
+                'p.type as project_type',
+                'pa.invitation_id',
+                'i.name as link_name',
+                'pa.status',
+                'pa.device_type',
+                'pa.browser',
+                'pa.os',
+                'pa.started_at',
+                'pa.finished_at',
+                'pa.last_opened_at',
+                DB::raw('(select count(*) from responses r where r.project_access_id = pa.id and r.submitted_at is not null) as answered_count'),
+                DB::raw('(select count(*) from cards c where c.project_id = pa.project_id and c.deleted_at is null) as tasks_total'),
+            ])
+            ->get()
+            ->map(function ($a) use (&$attempts) {
+                $attempts[$a->project_id] = ($attempts[$a->project_id] ?? 0) + 1;
+                $a->attempt = $attempts[$a->project_id];
+                $a->answered_count = (int) $a->answered_count;
+                $a->tasks_total = (int) $a->tasks_total;
+
+                return $a;
+            })
+            ->values();
 
         return response()->json(['data' => [
             'id' => $tester->id,
@@ -63,7 +90,7 @@ class TesterController extends Controller
             'accesses' => $accesses,
         ]]);
     }
-    
+
 
     public function update(Request $request, int $id)
     {
