@@ -29,35 +29,38 @@ class AppServiceProvider extends ServiceProvider
      * Register any application services.
      */
     public function register(): void
-    {
-        // AI summary: AI_DRIVER=fake (default) or gemini
-        $this->app->bind(SummaryGenerator::class, function () {
-            $cfg = config('services.ai');
+{
+    $this->app->bind(\App\Services\Ai\SummaryGenerator::class, function () {
+        $cfg = config('services.ai');
 
-            return match ($cfg['driver']) {
-                'gemini' => new GeminiSummaryGenerator(
-                    (string) $cfg['key'],
-                    $cfg['model'],
-                    $cfg['timeout'],
-                ),
-                default => new FakeSummaryGenerator,
-            };
-        });
+        return match ($cfg['driver']) {
+            'gemini' => new \App\Services\Ai\GeminiSummaryGenerator(
+                (string) $cfg['key'],
+                $cfg['model'],
+                $cfg['timeout'],
+            ),
+            default => new \App\Services\Ai\FakeSummaryGenerator,
+        };
+    });
 
-        // Results (Dev 4)
-        $this->app->bind(ResultsDataSource::class, EloquentResultsDataSource::class);
-        $this->app->bind(ProjectNotesSource::class, EloquentProjectNotesSource::class);
-        $this->app->bind(DashboardBuilder::class, fn () => new DashboardBuilder(
-            (float) config('results.obstacle.medium_ratio'),
-            (float) config('results.obstacle.very_high_ratio'),
-        ));
+    $this->app->bind(\App\Services\Results\ResultsDataSource::class, \App\Services\Results\EloquentResultsDataSource::class);
+    $this->app->bind(\App\Services\Results\DashboardBuilder::class, fn () => new \App\Services\Results\DashboardBuilder(
+        (float) config('results.obstacle.medium_ratio'),
+        (float) config('results.obstacle.very_high_ratio'),
+    ));
+    $this->app->bind(\App\Services\Results\ProjectNotesSource::class, \App\Services\Results\EloquentProjectNotesSource::class);
 
-        // Uploads (Dev 3)
-        $this->app->bind(UploadService::class, ImageUploadService::class);
+    $this->app->bind(
+        \App\Contracts\UploadService::class,
+        \App\Services\ImageUploadService::class
+    );
 
-        // Failed task -> issue (Dev 3 calls it, Dev 4 owns it)
-        $this->app->bind(FailedTaskIssueCreator::class, EloquentFailedTaskIssueCreator::class);
-    }
+    // This prevents failures when creating issues from failed tasks; screenshots are not attached yet.
+    $this->app->bind(
+        \App\Contracts\FailedTaskIssueCreator::class,
+        \App\Services\EloquentFailedTaskIssueCreator::class
+    );
+}
 
     /**
      * Bootstrap any application services.
