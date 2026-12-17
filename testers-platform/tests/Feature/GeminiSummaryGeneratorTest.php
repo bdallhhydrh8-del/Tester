@@ -13,7 +13,7 @@ class GeminiSummaryGeneratorTest extends TestCase
 {
     private function generator(): GeminiSummaryGenerator
     {
-        return new GeminiSummaryGenerator('test-key', 'gemini-2.5-flash', 10);
+        return new GeminiSummaryGenerator('test-key', 'gemini-3.5-flash', 10);
     }
 
     public function test_it_sends_the_notes_and_returns_the_text(): void

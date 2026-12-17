@@ -9,12 +9,12 @@ class EloquentProjectNotesSource implements ProjectNotesSource
 {
     /**
      * FR-R10: tester notes first, then the problem descriptions of failed tasks.
-     * Text only: no names, phone numbers or tester numbers are ever read here.
+     * Text only: no name   s, phone numbers or tester numbers are ever read here.
      */
     public function notesFor(int $projectId): array
     {
         $notes = TaskResponse::query()
-            ->whereHas('projectAccess', fn ($q) => $q->where('project_id', $projectId))
+            ->whereHas('access', fn ($q) => $q->where('project_id', $projectId))
             ->whereNotNull('submitted_at')
             ->whereNotNull('notes')
             ->orderBy('id')
