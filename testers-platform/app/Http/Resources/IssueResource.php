@@ -27,6 +27,7 @@ class IssueResource extends JsonResource
             'merged_into_id' => $this->merged_into_id,
             'created_at' => $this->created_at?->toIso8601ZuluString(),
             'files_count' => $this->whenCounted('files'),
+            'duplicates_count' => $this->whenCounted('duplicates'),
         ];
     }
 }

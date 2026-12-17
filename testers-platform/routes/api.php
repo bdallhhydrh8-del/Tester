@@ -140,6 +140,11 @@ Route::middleware(['auth:sanctum', 'role:admin'])->group(function () {
         Route::get('results/times', [ResultsController::class, 'times']);
         Route::post('report', [ExportController::class, 'report']);         // was GET; now takes selected_ids
         Route::post('export/issues', [ExportController::class, 'issues']);
+        Route::get('issues/{issue}', [IssueController::class, 'show'])->whereNumber('issue');
+        Route::patch('issues/{issue}/status', [IssueController::class, 'updateStatus'])->whereNumber('issue');
+        Route::patch('issues/{issue}/group-status', [IssueController::class, 'updateGroupStatus'])->whereNumber('issue');
+        Route::put('issues/{issue}/note', [IssueController::class, 'saveNote'])->whereNumber('issue');
+        Route::post('issues/{issue}/merge', [IssueController::class, 'merge'])->whereNumber('issue');
         
 
     });

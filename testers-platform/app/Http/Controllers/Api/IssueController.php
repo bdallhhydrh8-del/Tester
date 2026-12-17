@@ -34,7 +34,9 @@ class IssueController extends Controller
             'data' => IssueResource::collection($page->getCollection())->resolve(),
             'meta' => [
                 'page' => $page->currentPage(), 'per_page' => $page->perPage(),
-                'total' => $page->total(), 'last_page' => $page->lastPage(),
+                'per_page' => $page->perPage(),
+                'total' => $page->total(),
+                'last_page' => $page->lastPage(),
             ],
             'message' => 'OK',
         ]);
