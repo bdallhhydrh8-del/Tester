@@ -16,6 +16,7 @@ class ProjectResource extends JsonResource
             'link' => $this->link,
             'note' => $this->note,
             'status' => $this->status,
+            'created_by' => $this->created_by,
             // Only included when the cards were loaded with ->load('cards')
             'cards' => CardResource::collection($this->whenLoaded('cards')),
             'created_at' => $this->created_at,
