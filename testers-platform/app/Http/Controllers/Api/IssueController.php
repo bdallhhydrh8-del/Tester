@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\DB;
 
 class IssueController extends Controller
 {
-    // GET /issues?project_id=&status=&reason=&card_id=
+    // GET /api/issues?project_id=&status=&reason=&card_id=&page=&per_page=
     public function index(IssueIndexRequest $r)
     {
         $f = $r->filters();
@@ -42,57 +42,60 @@ class IssueController extends Controller
         ]);
     }
 
-
-    // GET /projects/{project}/issues/{issue}
-    public function show($project, $issue)
+    // GET /api/issues/{issue}
+    public function show($issue)
     {
-        $issue = $this->resolveIssue($project, $issue);
+        $issue = Issue::findOrFail($issue);
 
         return $this->issueResponse($issue);
     }
 
-    // PATCH /projects/{project}/issues/{issue}/status
-    public function updateStatus(UpdateIssueStatusRequest $r, $project, $issue)
+    // PATCH /api/issues/{issue}/status
+    public function updateStatus(UpdateIssueStatusRequest $r, $issue)
     {
-        $issue = $this->resolveIssue($project, $issue);
+        $issue = Issue::findOrFail($issue);
+        $newStatus = $r->validated('status');
+
+        if ($r->boolean('apply_to_duplicates')) {
+            DB::transaction(function () use ($issue, $newStatus) {
+                $issue->update(['status' => $newStatus]);
+
+                Issue::where('merged_into_id', $issue->id)
+                    ->update(['status' => $newStatus]);
+            });
+        } else {
+            $issue->update(['status' => $newStatus]);
+        }
+
+        $issue->refresh();
+
+        return $this->issueResponse($issue);
+    }
+
+    // PUT /api/issues/{issue}/note
+    public function saveNote(SaveIssueNoteRequest $r, $issue)
+    {
+        $issue = Issue::findOrFail($issue);
 
         $issue->update([
-            'status' => $r->validated('status')
+            'internal_note' => $r->validated('internal_note'),
         ]);
 
         return $this->issueResponse($issue);
     }
 
-    // PUT /projects/{project}/issues/{issue}/note
-    public function saveNote(SaveIssueNoteRequest $r, $project, $issue)
+    // POST /api/issues/{issue}/merge
+    public function merge(MergeIssuesRequest $r, $issue)
     {
-        $issue = $this->resolveIssue($project, $issue);
+        $issue = Issue::findOrFail($issue);
 
-        $issue->update([
-            'internal_note' => $r->validated('internal_note')
-        ]);
-
-        return $this->issueResponse($issue);
-    }
-
-    // POST /projects/{project}/issues/{issue}/merge
-    public function merge(MergeIssuesRequest $r, $project, $issue)
-    {
-        $issue = $this->resolveIssue($project, $issue);
-
-        DB::transaction(function () use ($r, $issue, $project) {
-            Issue::where('project_id', $project)
+        DB::transaction(function () use ($r, $issue) {
+            Issue::where('project_id', $issue->project_id)
                 ->whereIn('id', $r->duplicateIds())
                 ->update(['merged_into_id' => $issue->id]);
         });
 
         return $this->issueResponse($issue);
-    }
-
-    private function resolveIssue($project, $issue): Issue
-    {
-        return Issue::where('project_id', $project)
-            ->findOrFail($issue);
     }
 
     private function issueResponse(Issue $issue)
@@ -101,7 +104,7 @@ class IssueController extends Controller
             'tester:id,tester_number',
             'card:id,title,position',
             'files:id,fileable_id,fileable_type',
-            'duplicates:id,merged_into_id'
+            'duplicates:id,merged_into_id',
         ]);
 
         return ApiResponse::ok(

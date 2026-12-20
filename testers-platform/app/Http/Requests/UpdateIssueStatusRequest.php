@@ -15,6 +15,9 @@ class UpdateIssueStatusRequest extends FormRequest
 
     public function rules(): array
     {
-        return ['status' => ['required', Rule::in(Issue::STATUSES)]];
+        return [
+            'status' => ['required', Rule::in(Issue::STATUSES)],
+            'apply_to_duplicates' => ['sometimes', 'boolean'],
+        ];
     }
 }
