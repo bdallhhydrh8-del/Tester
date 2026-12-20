@@ -22,7 +22,7 @@ class IssueController extends Controller
 
         $page = Issue::query()
             ->with(['tester:id,tester_number', 'card:id,title,position'])
-            ->withCount('files')
+            ->withCount(['files', 'duplicates'])
             ->when($f['project_id'] ?? null, fn($q, $v) => $q->where('project_id', $v))
             ->when($f['card_id'] ?? null, fn($q, $v) => $q->where('card_id', $v))
             ->when($f['status'] ?? null, fn($q, $v) => $q->where('status', $v))
@@ -69,7 +69,7 @@ class IssueController extends Controller
 
         $issue->refresh();
 
-        return $this->issueResponse($issue);
+        return $this->issueResponse($root->refresh(), ['group_size' => $size]);
     }
 
     // PUT /api/issues/{issue}/note
@@ -98,7 +98,7 @@ class IssueController extends Controller
         return $this->issueResponse($issue);
     }
 
-    private function issueResponse(Issue $issue)
+    private function issueResponse(Issue $issue, array $extra = [])
     {
         $issue->load([
             'tester:id,tester_number',
@@ -107,8 +107,6 @@ class IssueController extends Controller
             'duplicates:id,merged_into_id',
         ]);
 
-        return ApiResponse::ok(
-            IssueDetailResource::make($issue)->resolve()
-        );
+        return ApiResponse::ok(IssueDetailResource::make($issue)->resolve() + $extra);
     }
 }

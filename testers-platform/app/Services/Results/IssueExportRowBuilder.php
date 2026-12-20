@@ -5,8 +5,8 @@ namespace App\Services\Results;
 class IssueExportRowBuilder
 {
     public const HEADER = [
-        'issue_id', 'tester_number', 'attempt', 'card_position', 'card_title', 'reason', 'description',
-        'status', 'merged_into_id', 'created_at',
+        'رقم البلاغ', 'المختبر', 'المحاولة', 'رقم المهمة', 'المهمة', 'سبب المشكلة',
+        'الوصف', 'الحالة', 'مكرر لبلاغ رقم', 'تاريخ البلاغ',
     ];
 
     public function rows(iterable $issues): \Generator
@@ -15,9 +15,16 @@ class IssueExportRowBuilder
 
         foreach ($issues as $i) {
             yield [
-                $i['id'], $i['tester_number'] ?? '', $i['attempt'] ?? '', $i['card_position'] ?? '',
-                ExportRowBuilder::guard($i['card_title'] ?? ''), ExportRowBuilder::guard($i['reason']),
-                ExportRowBuilder::guard($i['description'] ?? ''), $i['status'], $i['merged_into_id'] ?? '', $i['created_at'] ?? '',
+                $i['id'],
+                ExportLabels::tester($i['tester_number'] ?? null),
+                $i['attempt'] ?? '',
+                $i['card_position'] ?? '',
+                ExportRowBuilder::guard($i['card_title'] ?? ''),
+                ExportLabels::reason($i['reason'] ?? null),
+                ExportRowBuilder::guard($i['description'] ?? ''),
+                ExportLabels::status($i['status'] ?? null),
+                $i['merged_into_id'] ?? '',
+                ExportLabels::date($i['created_at'] ?? null),
             ];
         }
     }

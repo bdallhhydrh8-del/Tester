@@ -33,6 +33,12 @@ class IssueApiTest extends TestCase
         return $this->actingAs($this->admin(), 'sanctum');
     }
 
+    /** /api/projects/{project}/issues/{issue}[/suffix] */
+    private function issueUrl($issue, string $suffix = ''): string
+    {
+        return "/api/projects/{$this->project->id}/issues/{$issue->id}".$suffix;
+    }
+
     public function test_only_admins_reach_the_issues_api(): void
     {
         $this->getJson('/api/issues')->assertUnauthorized();
@@ -63,7 +69,7 @@ class IssueApiTest extends TestCase
         $issue = $this->issue($this->access, $this->c1, ['internal_note' => 'call back']);
         $file = $this->file($this->tester, $issue);
 
-        $res = $this->asAdmin()->getJson("/api/issues/{$issue->id}")->assertOk()
+        $res = $this->asAdmin()->getJson($this->issueUrl($issue))->assertOk()
             ->assertJsonPath('data.file_ids', [$file->id])
             ->assertJsonPath('data.internal_note', 'call back');
 
@@ -75,9 +81,9 @@ class IssueApiTest extends TestCase
         $issue = $this->issue($this->access, $this->c1);
         $this->asAdmin();
 
-        $this->patchJson("/api/issues/{$issue->id}/status", ['status' => 'in_progress'])->assertOk()->assertJsonPath('data.status', 'in_progress');
-        $this->patchJson("/api/issues/{$issue->id}/status", ['status' => 'nope'])->assertUnprocessable();
-        $this->putJson("/api/issues/{$issue->id}/note", ['internal_note' => 'fix in v2'])->assertOk()->assertJsonPath('data.internal_note', 'fix in v2');
+        $this->patchJson($this->issueUrl($issue, '/status'), ['status' => 'in_progress'])->assertOk()->assertJsonPath('data.status', 'in_progress');
+        $this->patchJson($this->issueUrl($issue, '/status'), ['status' => 'nope'])->assertUnprocessable();
+        $this->putJson($this->issueUrl($issue, '/note'), ['internal_note' => 'fix in v2'])->assertOk()->assertJsonPath('data.internal_note', 'fix in v2');
     }
 
     public function test_merge_marks_duplicates_and_refuses_bad_merges(): void
@@ -92,13 +98,13 @@ class IssueApiTest extends TestCase
         );
         $this->asAdmin();
 
-        $this->postJson("/api/issues/{$keep->id}/merge", ['duplicate_ids' => [$dup->id]])
+        $this->postJson($this->issueUrl($keep, '/merge'), ['duplicate_ids' => [$dup->id]])
             ->assertOk()->assertJsonPath('data.duplicate_ids', [$dup->id]);
         $this->assertEquals($keep->id, $dup->fresh()->merged_into_id);
 
-        $this->postJson("/api/issues/{$keep->id}/merge", ['duplicate_ids' => [$keep->id]])->assertUnprocessable();       // itself
-        $this->postJson("/api/issues/{$keep->id}/merge", ['duplicate_ids' => [$foreign->id]])->assertUnprocessable();    // other project
-        $this->postJson("/api/issues/{$third->id}/merge", ['duplicate_ids' => [$keep->id]])->assertUnprocessable();      // keep already has duplicates
-        $this->postJson("/api/issues/{$dup->id}/merge", ['duplicate_ids' => [$third->id]])->assertUnprocessable();       // target is a duplicate
+        $this->postJson($this->issueUrl($keep, '/merge'), ['duplicate_ids' => [$keep->id]])->assertUnprocessable();       // itself
+        $this->postJson($this->issueUrl($keep, '/merge'), ['duplicate_ids' => [$foreign->id]])->assertUnprocessable();    // other project
+        $this->postJson($this->issueUrl($third, '/merge'), ['duplicate_ids' => [$keep->id]])->assertUnprocessable();      // keep already has duplicates
+        $this->postJson($this->issueUrl($dup, '/merge'), ['duplicate_ids' => [$third->id]])->assertUnprocessable();       // target is a duplicate
     }
 }
