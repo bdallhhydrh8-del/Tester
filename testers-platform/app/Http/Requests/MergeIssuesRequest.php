@@ -6,7 +6,6 @@ use App\Models\Issue;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
 
-/** POST /issues/{issue}/merge  body: { duplicate_ids: int[] }. {issue} is the one that stays. */
 class MergeIssuesRequest extends FormRequest
 {
     public function authorize(): bool
@@ -34,16 +33,28 @@ class MergeIssuesRequest extends FormRequest
                 return;
             }
 
-            /** @var Issue $target */
-            $target = $this->route('issue');
-            $ids = array_map('intval', (array) $this->input('duplicate_ids'));
+            $projectId = $this->route('project');
+            $targetId = (int) $this->route('issue');
+
+            $target = Issue::where('project_id', $projectId)
+                ->find($targetId);
+
+            if (!$target) {
+                $v->errors()->add('issue', 'The target issue does not exist in this project.');
+                return;
+            }
+
+            $ids = $this->duplicateIds();
 
             if (in_array($target->id, $ids, true)) {
                 $v->errors()->add('duplicate_ids', 'An issue cannot be merged into itself.');
             } elseif ($target->merged_into_id !== null) {
                 $v->errors()->add('duplicate_ids', 'The target issue is itself a duplicate.');
             } elseif (Issue::whereIn('id', $ids)
-                ->where(fn ($q) => $q->where('project_id', '!=', $target->project_id)->orWhereHas('duplicates'))
+                ->where(function ($q) use ($projectId) {
+                    $q->where('project_id', '!=', $projectId)
+                      ->orWhereHas('duplicates');
+                })
                 ->exists()) {
                 $v->errors()->add('duplicate_ids', 'Duplicates must be in the same project and must not have duplicates of their own.');
             }
