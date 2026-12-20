@@ -2,27 +2,24 @@
 
 namespace App\Http\Requests;
 
-use App\Http\Requests\Tester\ProblemRequest;
-use App\Models\Issue;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 
 class IssueIndexRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true; // role:admin middleware
+        return true;
     }
 
     public function rules(): array
     {
         return [
-            'project_id' => 'sometimes|integer',
-            'card_id' => 'sometimes|integer',
-            'status' => ['sometimes', Rule::in(Issue::STATUSES)],
-            'reason' => ['sometimes', Rule::in(ProblemRequest::REASONS)],
-            'page' => 'sometimes|integer|min:1',
-            'per_page' => 'sometimes|integer|min:1|max:100',
+            'project_id' => ['sometimes', 'nullable', 'integer'],
+            'card_id' => ['sometimes', 'nullable', 'integer'],
+            'status' => ['sometimes', 'nullable', 'string'],
+            'reason' => ['sometimes', 'nullable', 'string'],
+            'page' => ['sometimes', 'integer', 'min:1'],
+            'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
         ];
     }
 
@@ -31,13 +28,13 @@ class IssueIndexRequest extends FormRequest
         return $this->safe()->only(['project_id', 'card_id', 'status', 'reason']);
     }
 
+    public function perPage(): int
+    {
+        return (int) $this->validated('per_page', 15);
+    }
+
     public function pageNumber(): int
     {
         return (int) $this->validated('page', 1);
-    }
-
-    public function perPage(): int
-    {
-        return (int) $this->validated('per_page', config('results.per_page', 20));
     }
 }
