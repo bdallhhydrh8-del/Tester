@@ -5,26 +5,27 @@ namespace App\Services\Results;
 class ExportRowBuilder
 {
     public const HEADER = [
-        'tester_number', 'attempt', 'link_name', 'card_position', 'card_title', 'seconds', 'success', 'ease',
-        'problem_reason', 'problem_description', 'notes', 'custom_answers',
+        'المختبر', 'المحاولة', 'رابط الدعوة', 'رقم المهمة', 'المهمة', 'المدة (د:ث)',
+        'هل أنجز المهمة؟', 'سهولة المهمة (من 5)', 'سبب المشكلة', 'وصف المشكلة',
+        'ملاحظات المختبر', 'إجابات الأسئلة',
     ];
 
-    /** @param iterable<array> $answers  (name and phone are never read, so they can never appear: FR-E2) */
+    /** @param iterable<array> $answers  */
     public function rows(iterable $answers): \Generator
     {
         yield self::HEADER;
 
         foreach ($answers as $a) {
             yield [
-                $a['tester_number'],
+                ExportLabels::tester($a['tester_number'] ?? null),
                 $a['attempt'] ?? '',
                 self::guard($a['link_name'] ?? ''),
                 $a['card_position'] ?? '',
                 self::guard($a['card_title'] ?? ''),
-                $a['duration_seconds'] ?? '',
-                isset($a['success']) ? (int) (bool) $a['success'] : '',
+                ExportLabels::duration($a['duration_seconds'] ?? null),
+                isset($a['success']) ? ($a['success'] ? 'نعم' : 'لا') : '',
                 $a['ease'] ?? '',
-                self::guard($a['problem_reason'] ?? ''),
+                ExportLabels::reason($a['problem_reason'] ?? null),
                 self::guard($a['problem_description'] ?? ''),
                 self::guard($a['notes'] ?? ''),
                 self::guard($this->customCell($a['questions'] ?? [], $a['custom_answers'] ?? [])),
@@ -32,7 +33,7 @@ class ExportRowBuilder
         }
     }
 
-    /** Formula-injection guard: a text cell that starts with = + - @ tab or CR gets a leading apostrophe. */
+   
     public static function guard(mixed $value): string
     {
         $text = (string) $value;
@@ -40,22 +41,21 @@ class ExportRowBuilder
         return preg_match('/^[=+\-@\t\r]/', $text) ? "'".$text : $text;
     }
 
-    /** "Label: option | option; Label 2: option" */
-    private function customCell(array $questions, array $answers): string
+        private function customCell(array $questions, array $answers): string
     {
         $labels = [];
         foreach ($questions as $q) {
             $labels[(string) ($q['id'] ?? '')] = $q['label'] ?? '';
         }
 
-        $parts = [];
+        $lines = [];
         foreach ($answers as $id => $answer) {
-            $value = is_array($answer) ? implode(' | ', array_map('strval', $answer)) : (string) $answer;
+            $value = is_array($answer) ? implode('، ', array_map('strval', $answer)) : (string) $answer;
             if ($value !== '') {
-                $parts[] = ($labels[(string) $id] ?? $id).': '.$value;
+                $lines[] = '• '.($labels[(string) $id] ?? $id).': '.$value;
             }
         }
 
-        return implode('; ', $parts);
+        return implode("\n", $lines);
     }
 }
