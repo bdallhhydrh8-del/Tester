@@ -33,6 +33,9 @@ class DemoResultsSeeder extends Seeder
         ]);
 
         foreach (['Shop app', 'Booking site'] as $name) {
+            if (Project::where('name', $name)->exists()) {
+                continue;
+            }
             $project = Project::create([
                 'name' => $name, 'type' => 'website', 'link' => 'https://example.com',
                 'note' => 'Demo', 'status' => 'live', 'created_by' => $admin->id,
