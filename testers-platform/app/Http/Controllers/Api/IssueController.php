@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\DB;
 
 class IssueController extends Controller
 {
-    // GET /issues?project_id=&status=&reason=&card_id=
+    // GET /api/issues?project_id=&status=&reason=&card_id=&page=&per_page=
     public function index(IssueIndexRequest $r)
     {
         $f = $r->filters();
@@ -42,67 +42,60 @@ class IssueController extends Controller
         ]);
     }
 
-    // GET /projects/{project}/issues/{issue}
-    public function show(int $project, int $issue)
+    // GET /api/issues/{issue}
+    public function show($issue)
     {
-        return $this->issueResponse($this->resolveIssue($project, $issue));
-    }
-
-    // PATCH /projects/{project}/issues/{issue}/status  (this one issue only)
-    public function updateStatus(UpdateIssueStatusRequest $r, int $project, int $issue)
-    {
-        $issue = $this->resolveIssue($project, $issue);
-        $issue->update(['status' => $r->validated('status')]);
+        $issue = Issue::findOrFail($issue);
 
         return $this->issueResponse($issue);
     }
 
-    // PATCH /projects/{project}/issues/{issue}/group-status
-    // Sets one status on the parent issue and every issue linked to it, in one step.
-    // If {issue} is itself a linked issue, its whole group (parent and siblings) is updated.
-    public function updateGroupStatus(UpdateIssueStatusRequest $r, int $project, int $issue)
+    // PATCH /api/issues/{issue}/status
+    public function updateStatus(UpdateIssueStatusRequest $r, $issue)
     {
-        $issue = $this->resolveIssue($project, $issue);
-        $root = $issue->merged_into_id ? $this->resolveIssue($project, $issue->merged_into_id) : $issue;
-        $status = $r->validated('status');
+        $issue = Issue::findOrFail($issue);
+        $newStatus = $r->validated('status');
 
-        $size = DB::transaction(function () use ($root, $status) {
-            Issue::where('project_id', $root->project_id)
-                ->where(fn ($q) => $q->where('id', $root->id)->orWhere('merged_into_id', $root->id))
-                ->update(['status' => $status]);
+        if ($r->boolean('apply_to_duplicates')) {
+            DB::transaction(function () use ($issue, $newStatus) {
+                $issue->update(['status' => $newStatus]);
 
-            return 1 + $root->duplicates()->count();
-        });
+                Issue::where('merged_into_id', $issue->id)
+                    ->update(['status' => $newStatus]);
+            });
+        } else {
+            $issue->update(['status' => $newStatus]);
+        }
+
+        $issue->refresh();
 
         return $this->issueResponse($root->refresh(), ['group_size' => $size]);
     }
 
-    // PUT /projects/{project}/issues/{issue}/note
-    public function saveNote(SaveIssueNoteRequest $r, int $project, int $issue)
+    // PUT /api/issues/{issue}/note
+    public function saveNote(SaveIssueNoteRequest $r, $issue)
     {
-        $issue = $this->resolveIssue($project, $issue);
-        $issue->update(['internal_note' => $r->validated('internal_note')]);
+        $issue = Issue::findOrFail($issue);
+
+        $issue->update([
+            'internal_note' => $r->validated('internal_note'),
+        ]);
 
         return $this->issueResponse($issue);
     }
 
-    // POST /projects/{project}/issues/{issue}/merge  (manual merge, still supported)
-    public function merge(MergeIssuesRequest $r, int $project, int $issue)
+    // POST /api/issues/{issue}/merge
+    public function merge(MergeIssuesRequest $r, $issue)
     {
-        $issue = $this->resolveIssue($project, $issue);
+        $issue = Issue::findOrFail($issue);
 
-        DB::transaction(function () use ($r, $issue, $project) {
-            Issue::where('project_id', $project)
+        DB::transaction(function () use ($r, $issue) {
+            Issue::where('project_id', $issue->project_id)
                 ->whereIn('id', $r->duplicateIds())
                 ->update(['merged_into_id' => $issue->id]);
         });
 
         return $this->issueResponse($issue);
-    }
-
-    private function resolveIssue(int $project, int $issue): Issue
-    {
-        return Issue::where('project_id', $project)->findOrFail($issue);
     }
 
     private function issueResponse(Issue $issue, array $extra = [])
@@ -111,8 +104,7 @@ class IssueController extends Controller
             'tester:id,tester_number',
             'card:id,title,position',
             'files:id,fileable_id,fileable_type',
-            'duplicates.tester:id,tester_number',
-            'duplicates.files:id,fileable_id,fileable_type',
+            'duplicates:id,merged_into_id',
         ]);
 
         return ApiResponse::ok(IssueDetailResource::make($issue)->resolve() + $extra);

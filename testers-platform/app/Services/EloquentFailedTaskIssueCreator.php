@@ -28,7 +28,19 @@ class EloquentFailedTaskIssueCreator implements FailedTaskIssueCreator
         ?string $description,
         array $fileIds,
     ): Issue {
-        $parent = $this->findParent($access->project_id, $card->id, $reason, $description);
+        // Find the primary issue for the same (project, card, reason).
+        // A primary is an issue that has NOT itself been merged into another (merged_into_id IS NULL).
+        // The oldest one wins as the primary, so the first report stays the reference.
+        // lockForUpdate: two concurrent reports must not both become primaries.
+        // (Inside the caller's transaction — safe with MySQL/PostgreSQL, no-op on SQLite.)
+        $primary = Issue::query()
+            ->where('project_id', $access->project_id)
+            ->where('card_id', $card->id)
+            ->where('reason', $reason)
+            ->whereNull('merged_into_id')
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->first();
 
         $issue = Issue::create([
             'project_id' => $access->project_id,
@@ -38,7 +50,7 @@ class EloquentFailedTaskIssueCreator implements FailedTaskIssueCreator
             'status' => $parent?->status ?? Issue::OPEN, // a linked issue follows its group
             'reason' => $reason,
             'description' => $description,
-            'merged_into_id' => $parent?->id,
+            'merged_into_id' => $primary?->id,
         ]);
 
         $this->files->attach($issue, $access->tester, $fileIds);

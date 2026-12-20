@@ -129,7 +129,7 @@ class InvitationController extends Controller
 
     private function present(Invitation $invitation): array
     {
-        $url = rtrim(config('tester.frontend_url'), '/') . '/join/' . $invitation->token;
+        $url = $this->frontendBase() . '/join/' . $invitation->token;
 
         return [
             'id' => $invitation->id,
@@ -142,6 +142,28 @@ class InvitationController extends Controller
             'share_url' => $url,
             'whatsapp_url' => 'https://wa.me/?text=' . rawurlencode($invitation->name . ': ' . $url),
         ];
+    }
+
+    /**
+     * Derive the frontend base URL from the request's Origin/Referer, so links
+     * work on any LAN IP without editing .env. Falls back to config.
+     * localhost/127.0.0.1 fall back to config (so opening the admin panel via
+     * localhost still produces a shareable LAN link).
+     */
+    private function frontendBase(): string
+    {
+        $origin = request()->headers->get('Origin') ?: request()->headers->get('Referer');
+
+        if ($origin) {
+            $parts = parse_url($origin);
+            $host = $parts['host'] ?? null;
+            if ($host && !in_array($host, ['localhost', '127.0.0.1', '::1'], true)) {
+                $port = isset($parts['port']) ? ':' . $parts['port'] : '';
+                return ($parts['scheme'] ?? 'http') . '://' . $host . $port;
+            }
+        }
+
+        return rtrim(config('tester.frontend_url'), '/');
     }
 
     /** The link, its projects, and the testers who joined (by number only, no names or phones). */
