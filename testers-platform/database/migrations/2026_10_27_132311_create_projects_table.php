@@ -11,7 +11,7 @@ return new class extends Migration
         // No soft delete: projects are never deleted from the interface.
         Schema::create('projects', function (Blueprint $table) {
             $table->id();
-            $table->string('name');
+            $table->string('name')->unique();
             $table->string('type', 20);                        
             $table->string('link', 2048);          
             $table->text('note')->nullable();              
