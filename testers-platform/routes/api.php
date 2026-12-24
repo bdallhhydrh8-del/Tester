@@ -140,10 +140,7 @@ Route::middleware(['auth:sanctum', 'role:admin'])->group(function () {
         Route::get('issues/{issue}', [IssueController::class, 'show'])->whereNumber('issue');
         Route::patch('issues/{issue}/status', [IssueController::class, 'updateStatus'])->whereNumber('issue');
         Route::patch('issues/{issue}/group-status', [IssueController::class, 'updateGroupStatus'])->whereNumber('issue');
-        Route::put('issues/{issue}/note', [IssueController::class, 'saveNote'])->whereNumber('issue');
-        Route::post('issues/{issue}/merge', [IssueController::class, 'merge'])->whereNumber('issue');
-        
-
+        Route::put('issues/{issue}/note', [IssueController::class, 'saveNote'])->whereNumber('issue');        
     });
 
     // Private files (tester screenshots)

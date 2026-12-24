@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Issue;
 use Illuminate\Foundation\Http\FormRequest;
 
 class IssueIndexRequest extends FormRequest
@@ -15,11 +16,11 @@ class IssueIndexRequest extends FormRequest
     {
         return [
             'project_id' => ['sometimes', 'nullable', 'integer'],
-            'card_id' => ['sometimes', 'nullable', 'integer'],
-            'status' => ['sometimes', 'nullable', 'string'],
-            'reason' => ['sometimes', 'nullable', 'string'],
-            'page' => ['sometimes', 'integer', 'min:1'],
-            'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
+            'card_id'    => ['sometimes', 'nullable', 'integer'],
+            'status'     => ['sometimes', 'nullable', 'string', 'in:'.implode(',', Issue::STATUSES)],
+            'reason'     => ['sometimes', 'nullable', 'string', 'in:slow_connection,unclear_interface,did_not_understand,other'],
+            'page'       => ['sometimes', 'integer', 'min:1'],
+            'per_page'   => ['sometimes', 'integer', 'min:1', 'max:100'],
         ];
     }
 

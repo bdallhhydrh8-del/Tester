@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\IssueIndexRequest;
-use App\Http\Requests\MergeIssuesRequest;
 use App\Http\Requests\SaveIssueNoteRequest;
 use App\Http\Requests\UpdateIssueStatusRequest;
 use App\Http\Resources\IssueDetailResource;
@@ -23,6 +22,7 @@ class IssueController extends Controller
         $page = Issue::query()
             ->with(['tester:id,tester_number', 'card:id,title,position'])
             ->withCount(['files', 'duplicates'])
+            ->whereNull('merged_into_id')
             ->when($f['project_id'] ?? null, fn($q, $v) => $q->where('project_id', $v))
             ->when($f['card_id'] ?? null, fn($q, $v) => $q->where('card_id', $v))
             ->when($f['status'] ?? null, fn($q, $v) => $q->where('status', $v))
@@ -42,18 +42,22 @@ class IssueController extends Controller
         ]);
     }
 
-    // GET /api/issues/{issue}
-    public function show($issue)
+    // GET /api/projects/{project}/issues/{issue}
+    public function show($project, $issue)
     {
-        $issue = Issue::findOrFail($issue);
+        $issue = $this->findIssueInProject($project, $issue);
+
+        if ($issue->merged_into_id) {
+            $issue = Issue::findOrFail($issue->merged_into_id);
+        }
 
         return $this->issueResponse($issue);
     }
 
-    // PATCH /api/issues/{issue}/status
-    public function updateStatus(UpdateIssueStatusRequest $r, $issue)
+    // PATCH /api/projects/{project}/issues/{issue}/status
+    public function updateStatus(UpdateIssueStatusRequest $r, $project, $issue)
     {
-        $issue = Issue::findOrFail($issue);
+        $issue = $this->findIssueInProject($project, $issue);
         $newStatus = $r->validated('status');
 
         if ($r->boolean('apply_to_duplicates')) {
@@ -69,13 +73,39 @@ class IssueController extends Controller
 
         $issue->refresh();
 
-        return $this->issueResponse($root->refresh(), ['group_size' => $size]);
+        return $this->issueResponse($issue);
     }
 
-    // PUT /api/issues/{issue}/note
-    public function saveNote(SaveIssueNoteRequest $r, $issue)
+    // PATCH /api/projects/{project}/issues/{issue}/group-status
+    public function updateGroupStatus(UpdateIssueStatusRequest $r, $project, $issue)
     {
-        $issue = Issue::findOrFail($issue);
+        $issue = $this->findIssueInProject($project, $issue);
+        $newStatus = $r->validated('status');
+
+        $root = $issue->merged_into_id
+            ? Issue::findOrFail($issue->merged_into_id)
+            : $issue;
+
+        DB::transaction(function () use ($root, $newStatus) {
+            $root->update(['status' => $newStatus]);
+            Issue::where('merged_into_id', $root->id)
+                ->update(['status' => $newStatus]);
+        });
+
+        $root->refresh();
+        $groupSize = 1 + Issue::where('merged_into_id', $root->id)->count();
+
+        return $this->issueResponse($root, ['group_size' => $groupSize]);
+    }
+
+    // PUT /api/projects/{project}/issues/{issue}/note
+    public function saveNote(SaveIssueNoteRequest $r, $project, $issue)
+    {
+        $issue = $this->findIssueInProject($project, $issue);
+
+        if ($issue->merged_into_id) {
+            $issue = Issue::findOrFail($issue->merged_into_id);
+        }
 
         $issue->update([
             'internal_note' => $r->validated('internal_note'),
@@ -84,18 +114,9 @@ class IssueController extends Controller
         return $this->issueResponse($issue);
     }
 
-    // POST /api/issues/{issue}/merge
-    public function merge(MergeIssuesRequest $r, $issue)
+    private function findIssueInProject($projectId, $issueId): Issue
     {
-        $issue = Issue::findOrFail($issue);
-
-        DB::transaction(function () use ($r, $issue) {
-            Issue::where('project_id', $issue->project_id)
-                ->whereIn('id', $r->duplicateIds())
-                ->update(['merged_into_id' => $issue->id]);
-        });
-
-        return $this->issueResponse($issue);
+        return Issue::where('project_id', $projectId)->findOrFail($issueId);
     }
 
     private function issueResponse(Issue $issue, array $extra = [])
@@ -104,7 +125,9 @@ class IssueController extends Controller
             'tester:id,tester_number',
             'card:id,title,position',
             'files:id,fileable_id,fileable_type',
-            'duplicates:id,merged_into_id',
+            'duplicates:id,merged_into_id,tester_id,project_access_id,status,reason,description,created_at',
+            'duplicates.tester:id,tester_number',
+            'duplicates.files:id,fileable_id,fileable_type',
         ]);
 
         return ApiResponse::ok(IssueDetailResource::make($issue)->resolve() + $extra);
