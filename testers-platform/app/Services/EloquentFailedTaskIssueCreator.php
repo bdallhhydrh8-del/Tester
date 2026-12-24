@@ -28,29 +28,26 @@ class EloquentFailedTaskIssueCreator implements FailedTaskIssueCreator
         ?string $description,
         array $fileIds,
     ): Issue {
-        // Find the primary issue for the same (project, card, reason).
-        // A primary is an issue that has NOT itself been merged into another (merged_into_id IS NULL).
-        // The oldest one wins as the primary, so the first report stays the reference.
-        // lockForUpdate: two concurrent reports must not both become primaries.
-        // (Inside the caller's transaction — safe with MySQL/PostgreSQL, no-op on SQLite.)
-        $primary = Issue::query()
-            ->where('project_id', $access->project_id)
-            ->where('card_id', $card->id)
-            ->where('reason', $reason)
-            ->whereNull('merged_into_id')
-            ->orderBy('id')
-            ->lockForUpdate()
-            ->first();
+        // نستخدم findParent() التي تحوي المنطق الصحيح:
+        // - تستبعد البلاغات المُصلَحة/المغلقة
+        // - لـ "other" تقارن الوصف المُطبّع
+        $primary = $this->findParent(
+            $access->project_id,
+            $card->id,
+            $reason,
+            $description
+        );
 
         $issue = Issue::create([
-            'project_id' => $access->project_id,
-            'card_id' => $card->id,
-            'tester_id' => $access->tester_id,
+            'project_id'        => $access->project_id,
+            'card_id'           => $card->id,
+            'tester_id'         => $access->tester_id,
             'project_access_id' => $access->id,
-            'status' => $parent?->status ?? Issue::OPEN, // a linked issue follows its group
-            'reason' => $reason,
-            'description' => $description,
-            'merged_into_id' => $primary?->id,
+            // البلاغ التابع يرث حالة الأب (إن وُجد) — وإلا يبدأ "open"
+            'status'            => $primary?->status ?? Issue::OPEN,
+            'reason'            => $reason,
+            'description'       => $description,
+            'merged_into_id'    => $primary?->id,
         ]);
 
         $this->files->attach($issue, $access->tester, $fileIds);
@@ -58,16 +55,20 @@ class EloquentFailedTaskIssueCreator implements FailedTaskIssueCreator
         return $issue;
     }
 
-    private function findParent(int $projectId, int $cardId, string $reason, ?string $description): ?Issue
-    {
+    private function findParent(
+        int $projectId,
+        int $cardId,
+        string $reason,
+        ?string $description,
+    ): ?Issue {
         /** @var Collection<int, Issue> $candidates */
         $candidates = Issue::query()
             ->where('project_id', $projectId)
             ->where('card_id', $cardId)
             ->where('reason', $reason)
-            ->whereNull('merged_into_id')                      // a parent, never a linked issue
-            ->whereIn('status', [Issue::OPEN, Issue::IN_PROGRESS])
-            ->orderBy('id')
+            ->whereNull('merged_into_id')                            // أساسي فقط، ليس تابعاً
+            ->whereIn('status', [Issue::OPEN, Issue::IN_PROGRESS])   // المُصلَح/المغلق لا يُعتبر أباً
+            ->orderBy('id')                                          // الأقدم = الأساسي
             ->lockForUpdate()
             ->get();
 
@@ -77,7 +78,9 @@ class EloquentFailedTaskIssueCreator implements FailedTaskIssueCreator
 
         $wanted = $this->normalise($description);
 
-        return $candidates->first(fn (Issue $i) => $this->normalise($i->description) === $wanted);
+        return $candidates->first(
+            fn (Issue $i) => $this->normalise($i->description) === $wanted
+        );
     }
 
     private function normalise(?string $text): string

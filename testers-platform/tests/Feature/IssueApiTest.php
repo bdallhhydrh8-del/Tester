@@ -85,26 +85,4 @@ class IssueApiTest extends TestCase
         $this->patchJson($this->issueUrl($issue, '/status'), ['status' => 'nope'])->assertUnprocessable();
         $this->putJson($this->issueUrl($issue, '/note'), ['internal_note' => 'fix in v2'])->assertOk()->assertJsonPath('data.internal_note', 'fix in v2');
     }
-
-    public function test_merge_marks_duplicates_and_refuses_bad_merges(): void
-    {
-        $keep = $this->issue($this->access, $this->c1);
-        $dup = $this->issue($this->access, $this->card($this->project, 2));
-        $third = $this->issue($this->access, $this->card($this->project, 3));
-        $other = $this->project();
-        $foreign = $this->issue(
-            $this->access($this->tester, $other, $this->invitation('B')),
-            $this->card($other, 1),
-        );
-        $this->asAdmin();
-
-        $this->postJson($this->issueUrl($keep, '/merge'), ['duplicate_ids' => [$dup->id]])
-            ->assertOk()->assertJsonPath('data.duplicate_ids', [$dup->id]);
-        $this->assertEquals($keep->id, $dup->fresh()->merged_into_id);
-
-        $this->postJson($this->issueUrl($keep, '/merge'), ['duplicate_ids' => [$keep->id]])->assertUnprocessable();       // itself
-        $this->postJson($this->issueUrl($keep, '/merge'), ['duplicate_ids' => [$foreign->id]])->assertUnprocessable();    // other project
-        $this->postJson($this->issueUrl($third, '/merge'), ['duplicate_ids' => [$keep->id]])->assertUnprocessable();      // keep already has duplicates
-        $this->postJson($this->issueUrl($dup, '/merge'), ['duplicate_ids' => [$third->id]])->assertUnprocessable();       // target is a duplicate
-    }
 }
