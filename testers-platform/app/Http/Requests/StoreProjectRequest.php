@@ -19,7 +19,7 @@ class StoreProjectRequest extends FormRequest
         return [
             'name' => ['required', 'string', 'max:255', Rule::unique('projects', 'name')],
             'type' => ['required', Rule::enum(ProjectType::class)],
-            'link' => ['required', 'url:http,https', 'max:2048'],
+            'link' => ['nullable', 'url:http,https', 'max:2048'],
             'note' => ['nullable', 'string', 'max:2000'],
         ];
     }
