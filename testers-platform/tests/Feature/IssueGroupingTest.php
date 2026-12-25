@@ -12,10 +12,12 @@ use Tests\TestCase;
 
 class IssueGroupingTest extends TestCase
 {
-    use RefreshDatabase, BuildsProjectData;
+    use BuildsProjectData, RefreshDatabase;
 
     private Project $project;
+
     private Card $card;
+
     private $link;
 
     protected function setUp(): void
@@ -81,7 +83,7 @@ class IssueGroupingTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.reporters_count', 2)
             ->assertJsonCount(2, 'data.testers')
-            ->assertJsonPath('data.testers.1.tester', 'Tester #' . $second->tester->tester_number);
+            ->assertJsonPath('data.testers.1.tester', 'Tester #'.$second->tester->tester_number);
 
         foreach ([$first, $second] as $issue) {
             $this->assertStringNotContainsString($issue->tester->phone, $res->getContent());
@@ -120,7 +122,7 @@ class IssueGroupingTest extends TestCase
         $parent = $this->report();
         $child1 = $this->report();
         $child2 = $this->report();
-        $other  = $this->report('unclear_interface');   // مجموعة مختلفة
+        $other = $this->report('unclear_interface');   // مجموعة مختلفة
 
         $res = $this->asAdmin()
             ->getJson('/api/issues')
@@ -146,7 +148,7 @@ class IssueGroupingTest extends TestCase
     public function test_show_on_a_linked_issue_returns_the_parent_view(): void
     {
         $parent = $this->report();
-        $child  = $this->report();
+        $child = $this->report();
 
         $this->asAdmin()
             ->getJson("/api/projects/{$this->project->id}/issues/{$child->id}")
@@ -158,7 +160,7 @@ class IssueGroupingTest extends TestCase
     public function test_note_saved_on_a_linked_issue_lands_on_the_parent(): void
     {
         $parent = $this->report();
-        $child  = $this->report();
+        $child = $this->report();
 
         $this->asAdmin()
             ->putJson(

@@ -29,7 +29,7 @@ class GrantService
     /**
      * FR-I10: one attempt per tester, project and link. Opening a link creates
      * the attempt, or on a repeat only moves last_opened_at (and updated_at),
-     * so status, times and answers stay. Dev 3 owns the table.
+     * so status, times and answers stay.
      */
     public function grantProjects(User $tester, int $invitationId, iterable $projectIds): void
     {

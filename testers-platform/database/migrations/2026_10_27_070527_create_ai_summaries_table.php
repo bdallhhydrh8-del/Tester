@@ -13,7 +13,7 @@ return new class extends Migration
     {
         Schema::create('ai_summaries', function (Blueprint $t) {
             $t->id();
-            // add the foreign key to projects once Dev 2's table is merged
+            // The foreign key is added after the projects table exists.
             $t->unsignedBigInteger('project_id')->unique();
             $t->text('summary')->nullable();
             $t->unsignedInteger('notes_count')->default(0);
@@ -31,4 +31,3 @@ return new class extends Migration
         Schema::dropIfExists('ai_summaries');
     }
 };
-

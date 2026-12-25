@@ -33,12 +33,12 @@ class AdminLoginTest extends TestCase
 
     public function test_me_and_role_middleware(): void
     {
-      $admin = User::create([
-    'role' => 'admin', 'status' => 'active', 'name' => 'A', 'username' => 'a1', 'password' => 'secret123',
-]);
-$tester = User::create([
-    'role' => 'tester', 'status' => 'active', 'name' => 'T', 'phone' => '+10000000001', 'tester_number' => 1,
-]);
+        $admin = User::create([
+            'role' => 'admin', 'status' => 'active', 'name' => 'A', 'username' => 'a1', 'password' => 'secret123',
+        ]);
+        $tester = User::create([
+            'role' => 'tester', 'status' => 'active', 'name' => 'T', 'phone' => '+10000000001', 'tester_number' => 1,
+        ]);
 
         $this->actingAs($admin, 'sanctum')->getJson('/api/me')->assertOk();
         $this->actingAs($admin, 'sanctum')->getJson('/api/testers')->assertOk();

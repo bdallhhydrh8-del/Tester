@@ -7,16 +7,16 @@ use Carbon\Carbon;
 class ExportLabels
 {
     public const REASONS = [
-        'slow_connection'    => 'اتصال بطيء',
+        'slow_connection' => 'اتصال بطيء',
         'did_not_understand' => 'لم أفهم المهمة',
-        'unclear_interface'  => 'الواجهة غير واضحة',
-        'other'              => 'سبب آخر',
+        'unclear_interface' => 'الواجهة غير واضحة',
+        'other' => 'سبب آخر',
     ];
 
     public const STATUSES = [
-        'open'        => 'مفتوح',
+        'open' => 'مفتوح',
         'in_progress' => 'قيد المعالجة',
-        'fixed'       => 'تم الحل',
+        'fixed' => 'تم الحل',
     ];
 
     public static function reason(?string $value): string
@@ -29,13 +29,11 @@ class ExportLabels
         return $value === null || $value === '' ? '' : (self::STATUSES[$value] ?? $value);
     }
 
-    
     public static function tester(mixed $number): string
     {
         return $number === null || $number === '' ? '' : 'مختبر #'.$number;
     }
 
-    
     public static function duration(?int $seconds): string
     {
         if ($seconds === null) {
@@ -45,7 +43,6 @@ class ExportLabels
         return intdiv($seconds, 60).':'.str_pad((string) ($seconds % 60), 2, '0', STR_PAD_LEFT);
     }
 
-   
     public static function date(?string $iso): string
     {
         if (! $iso) {

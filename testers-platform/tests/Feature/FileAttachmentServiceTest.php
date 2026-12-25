@@ -52,8 +52,7 @@ class FileAttachmentServiceTest extends TestCase
         $mine = $this->file($tester);
         $theirs = $this->file($other);
 
-        $this->assertAttachFails('file_not_ready', fn () =>
-            $this->service()->attach($owner, $tester, [$mine->id, $theirs->id])
+        $this->assertAttachFails('file_not_ready', fn () => $this->service()->attach($owner, $tester, [$mine->id, $theirs->id])
         );
 
         // All or nothing: even the valid file stays unattached.
@@ -66,8 +65,7 @@ class FileAttachmentServiceTest extends TestCase
         $tester = $this->tester();
         $owner = $this->tester();
 
-        $this->assertAttachFails('file_not_ready', fn () =>
-            $this->service()->attach($owner, $tester, [999999])
+        $this->assertAttachFails('file_not_ready', fn () => $this->service()->attach($owner, $tester, [999999])
         );
     }
 
@@ -80,8 +78,7 @@ class FileAttachmentServiceTest extends TestCase
 
         $this->service()->attach($firstOwner, $tester, [$file->id]);
 
-        $this->assertAttachFails('file_already_attached', fn () =>
-            $this->service()->attach($secondOwner, $tester, [$file->id])
+        $this->assertAttachFails('file_already_attached', fn () => $this->service()->attach($secondOwner, $tester, [$file->id])
         );
 
         // It still belongs to the first owner.
@@ -108,7 +105,6 @@ class FileAttachmentServiceTest extends TestCase
 
     private function tester(): User
     {
-        // Adjust to Dev 1's factory if it needs more fields (phone, tester_number...).
         return User::factory()->create(['role' => 'tester']);
     }
 

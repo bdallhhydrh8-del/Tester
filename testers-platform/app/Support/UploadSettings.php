@@ -89,8 +89,6 @@ class UploadSettings
         return (int) config('uploads.session_ttl_hours');
     }
 
- 
-
     public function sessionKeepDays(): int
     {
         return (int) config('uploads.session_keep_days');

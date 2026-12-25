@@ -6,18 +6,21 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Collection;
 
 /**
- * A tester's grant to one project. Rows are created by Dev 1's GrantService
- * (tester_id, project_id, invitation_id only); everything else is Dev 3's.
+ * One attempt per tester, project and invitation.
  */
 class ProjectAccess extends Model
 {
     use HasFactory;
 
     public const NOT_STARTED = 'not_started';
+
     public const IN_PROGRESS = 'in_progress';
+
     public const FINISHED = 'finished';
+
     public const ENDED_EARLY = 'ended_early';
 
     protected $fillable = [
@@ -27,7 +30,7 @@ class ProjectAccess extends Model
         'status',
         'started_at',
         'finished_at',
-        'last_opened_at', 
+        'last_opened_at',
         'browser',
         'os',
         'device_type',
@@ -46,12 +49,12 @@ class ProjectAccess extends Model
 
     public function project(): BelongsTo
     {
-        return $this->belongsTo(Project::class); // Dev 2's model
+        return $this->belongsTo(Project::class);
     }
 
     public function invitation(): BelongsTo
     {
-        return $this->belongsTo(Invitation::class); // Dev 1's model
+        return $this->belongsTo(Invitation::class);
     }
 
     public function responses(): HasMany
@@ -68,6 +71,7 @@ class ProjectAccess extends Model
     {
         return $this->status === self::FINISHED;
     }
+
     /** The tester's current attempt: the access from the link they opened last. Null counts as oldest. */
     public static function currentFor(int $testerId, int $projectId): ?self
     {
@@ -81,10 +85,10 @@ class ProjectAccess extends Model
     }
 
     /** From many accesses, keep only the current attempt of each project. */
-    public static function pickCurrent(\Illuminate\Support\Collection $accesses): \Illuminate\Support\Collection
+    public static function pickCurrent(Collection $accesses): Collection
     {
         return $accesses->groupBy('project_id')
-            ->map(fn($group) => $group->sortByDesc(fn($a) => [$a->last_opened_at?->timestamp ?? 0, $a->id])->first())
+            ->map(fn ($group) => $group->sortByDesc(fn ($a) => [$a->last_opened_at?->timestamp ?? 0, $a->id])->first())
             ->values();
     }
 }

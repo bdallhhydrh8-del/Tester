@@ -10,9 +10,10 @@ use Tests\TestCase;
 
 class ResultsServiceTest extends TestCase
 {
-    use RefreshDatabase, BuildsProjectData;
+    use BuildsProjectData, RefreshDatabase;
 
     private array $s;
+
     private ResultsService $service;
 
     protected function setUp(): void

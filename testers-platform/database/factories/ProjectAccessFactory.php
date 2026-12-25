@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Models\Invitation;
 use App\Models\Project;
 use App\Models\ProjectAccess;
 use App\Models\User;
@@ -18,8 +19,8 @@ class ProjectAccessFactory extends Factory
     {
         return [
             'tester_id' => User::factory()->state(['role' => 'tester']),
-            'project_id' => Project::factory(), // needs a ProjectFactory from Dev 2
-            'invitation_id' => \App\Models\Invitation::factory(),   // Dev 1's factory
+            'project_id' => Project::factory(),
+            'invitation_id' => Invitation::factory(),
             'last_opened_at' => now(),
             'status' => ProjectAccess::NOT_STARTED,
         ];
@@ -27,16 +28,15 @@ class ProjectAccessFactory extends Factory
 
     public function inProgress(): static
     {
-        return $this->state(fn() => [
+        return $this->state(fn () => [
             'status' => ProjectAccess::IN_PROGRESS,
             'started_at' => now()->subMinutes(random_int(5, 600)),
         ] + $this->device());
     }
 
-
     public function endedEarly(): static
     {
-        return $this->state(fn() => [
+        return $this->state(fn () => [
             'status' => ProjectAccess::ENDED_EARLY,
             'started_at' => now()->subMinutes(random_int(5, 600)),
             'finished_at' => null,

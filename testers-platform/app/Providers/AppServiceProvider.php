@@ -29,38 +29,38 @@ class AppServiceProvider extends ServiceProvider
      * Register any application services.
      */
     public function register(): void
-{
-    $this->app->bind(\App\Services\Ai\SummaryGenerator::class, function () {
-        $cfg = config('services.ai');
+    {
+        $this->app->bind(SummaryGenerator::class, function () {
+            $cfg = config('services.ai');
 
-        return match ($cfg['driver']) {
-            'gemini' => new \App\Services\Ai\GeminiSummaryGenerator(
-                (string) $cfg['key'],
-                $cfg['model'],
-                $cfg['timeout'],
-            ),
-            default => new \App\Services\Ai\FakeSummaryGenerator,
-        };
-    });
+            return match ($cfg['driver']) {
+                'gemini' => new GeminiSummaryGenerator(
+                    (string) $cfg['key'],
+                    $cfg['model'],
+                    $cfg['timeout'],
+                ),
+                default => new FakeSummaryGenerator,
+            };
+        });
 
-    $this->app->bind(\App\Services\Results\ResultsDataSource::class, \App\Services\Results\EloquentResultsDataSource::class);
-    $this->app->bind(\App\Services\Results\DashboardBuilder::class, fn () => new \App\Services\Results\DashboardBuilder(
-        (float) config('results.obstacle.medium_ratio'),
-        (float) config('results.obstacle.very_high_ratio'),
-    ));
-    $this->app->bind(\App\Services\Results\ProjectNotesSource::class, \App\Services\Results\EloquentProjectNotesSource::class);
+        $this->app->bind(ResultsDataSource::class, EloquentResultsDataSource::class);
+        $this->app->bind(DashboardBuilder::class, fn () => new DashboardBuilder(
+            (float) config('results.obstacle.medium_ratio'),
+            (float) config('results.obstacle.very_high_ratio'),
+        ));
+        $this->app->bind(ProjectNotesSource::class, EloquentProjectNotesSource::class);
 
-    $this->app->bind(
-        \App\Contracts\UploadService::class,
-        \App\Services\ImageUploadService::class
-    );
+        $this->app->bind(
+            UploadService::class,
+            ImageUploadService::class
+        );
 
-    // This prevents failures when creating issues from failed tasks; screenshots are not attached yet.
-    $this->app->bind(
-        \App\Contracts\FailedTaskIssueCreator::class,
-        \App\Services\EloquentFailedTaskIssueCreator::class
-    );
-}
+        // This prevents failures when creating issues from failed tasks; screenshots are not attached yet.
+        $this->app->bind(
+            FailedTaskIssueCreator::class,
+            EloquentFailedTaskIssueCreator::class
+        );
+    }
 
     /**
      * Bootstrap any application services.
@@ -69,8 +69,8 @@ class AppServiceProvider extends ServiceProvider
     {
         Relation::enforceMorphMap([
             'response' => TaskResponse::class,
-            'issue'    => Issue::class,
-            'user'     => User::class, // existing tests attach files to a User; Sanctum tokens use it too
+            'issue' => Issue::class,
+            'user' => User::class, // existing tests attach files to a User; Sanctum tokens use it too
         ]);
 
         RateLimiter::for('uploads', function (Request $request) {

@@ -12,7 +12,7 @@ use InvalidArgumentException;
 
 /**
  * Attaches uploaded files (file_ids) to a response or an issue.
- * Shared with Dev 4, who uses it for screenshots on problem reports.
+ * Screenshots use the same ownership checks as feedback attachments.
  *
  * A file can be attached only if it:
  *  - exists and was uploaded by this tester,
@@ -28,7 +28,7 @@ class FileAttachmentService
      * @param  array<int|string>  $fileIds
      * @return Collection<int, StoredFile>
      *
-     * @throws UploadException  file_not_ready | file_already_attached (both 422)
+     * @throws UploadException file_not_ready | file_already_attached (both 422)
      */
     public function attach(Model $owner, User $tester, array $fileIds): Collection
     {
@@ -39,7 +39,7 @@ class FileAttachmentService
         $ids = array_values(array_unique(array_map('intval', $fileIds)));
 
         if ($ids === []) {
-            return new Collection();
+            return new Collection;
         }
 
         return DB::transaction(function () use ($owner, $tester, $ids) {

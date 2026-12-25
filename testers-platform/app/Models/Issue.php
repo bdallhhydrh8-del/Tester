@@ -11,9 +11,13 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
 class Issue extends Model
 {
     public const OPEN = 'open';
+
     public const IN_PROGRESS = 'in_progress';
+
     public const FIXED = 'fixed';
+
     public const CLOSED = 'closed';
+
     public const STATUSES = [self::OPEN, self::IN_PROGRESS, self::FIXED, self::CLOSED];
 
     protected $fillable = [

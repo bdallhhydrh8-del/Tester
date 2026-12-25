@@ -78,7 +78,6 @@ class FileStreamTest extends TestCase
 
     private function user(string $role): User
     {
-        // Adjust to Dev 1's factory if it needs more fields (username, password, phone...).
         return User::factory()->create(['role' => $role]);
     }
 

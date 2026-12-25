@@ -17,7 +17,7 @@ class Setting extends Model
         ];
     }
 
-    //The one settings row. Created with the default form if it is missing.
+    // The one settings row. Created with the default form if it is missing.
     public static function current(): self
     {
         return static::query()->first() ?? static::create(static::defaults());

@@ -39,15 +39,15 @@ class EloquentFailedTaskIssueCreator implements FailedTaskIssueCreator
         );
 
         $issue = Issue::create([
-            'project_id'        => $access->project_id,
-            'card_id'           => $card->id,
-            'tester_id'         => $access->tester_id,
+            'project_id' => $access->project_id,
+            'card_id' => $card->id,
+            'tester_id' => $access->tester_id,
             'project_access_id' => $access->id,
             // البلاغ التابع يرث حالة الأب (إن وُجد) — وإلا يبدأ "open"
-            'status'            => $primary?->status ?? Issue::OPEN,
-            'reason'            => $reason,
-            'description'       => $description,
-            'merged_into_id'    => $primary?->id,
+            'status' => $primary?->status ?? Issue::OPEN,
+            'reason' => $reason,
+            'description' => $description,
+            'merged_into_id' => $primary?->id,
         ]);
 
         $this->files->attach($issue, $access->tester, $fileIds);

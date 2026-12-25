@@ -24,8 +24,15 @@ class UserFactory extends Factory
         ];
     }
 
-    public function admin(): static      { return $this->staff('admin'); }
-    public function superAdmin(): static { return $this->staff('super_admin'); }
+    public function admin(): static
+    {
+        return $this->staff('admin');
+    }
+
+    public function superAdmin(): static
+    {
+        return $this->staff('super_admin');
+    }
 
     private function staff(string $role): static
     {

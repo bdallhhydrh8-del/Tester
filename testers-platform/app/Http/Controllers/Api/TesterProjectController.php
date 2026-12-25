@@ -2,12 +2,12 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Exceptions\TesterFlowException;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Tester\HomeProjectResource;
 use App\Http\Resources\Tester\ProjectResource;
 use App\Models\ProjectAccess;
 use App\Services\CardFlowService;
-use App\Exceptions\TesterFlowException;
 use App\Services\ProjectProgressService;
 use App\Support\UserAgentParser;
 use Illuminate\Http\JsonResponse;
@@ -20,6 +20,7 @@ use Illuminate\Http\Request;
 class TesterProjectController extends Controller
 {
     public function __construct(private ProjectProgressService $progress, private CardFlowService $flow) {}
+
     public function home(Request $request): JsonResponse
     {
         // One entry per project: the current attempt, live projects only.
@@ -28,7 +29,7 @@ class TesterProjectController extends Controller
                 ->where('tester_id', $request->user()->id)
                 ->with('project')
                 ->get()
-                ->filter(fn(ProjectAccess $a) => $a->project?->acceptsAnswers())
+                ->filter(fn (ProjectAccess $a) => $a->project?->acceptsAnswers())
         );
 
         $progress = $this->progress->forAccesses($accesses);
@@ -37,14 +38,14 @@ class TesterProjectController extends Controller
         $resume = $accesses->firstWhere('status', ProjectAccess::IN_PROGRESS);
 
         $listed = $accesses
-            ->reject(fn(ProjectAccess $a) => $a->status === ProjectAccess::IN_PROGRESS)
+            ->reject(fn (ProjectAccess $a) => $a->status === ProjectAccess::IN_PROGRESS)
             ->sortByDesc('id')
             ->values();
 
         return $this->respond([
             'resume_project_id' => $resume?->project_id,
             'projects' => $listed
-                ->map(fn(ProjectAccess $a) => (new HomeProjectResource($a, $progress[$a->id]))->resolve())
+                ->map(fn (ProjectAccess $a) => (new HomeProjectResource($a, $progress[$a->id]))->resolve())
                 ->all(),
         ]);
     }
@@ -115,12 +116,11 @@ class TesterProjectController extends Controller
                 ->where('project_id', '!=', $projectId)
                 ->with('project')
                 ->get()
-                ->filter(fn(ProjectAccess $a) => $a->project?->acceptsAnswers())
+                ->filter(fn (ProjectAccess $a) => $a->project?->acceptsAnswers())
         );
 
-        return $current->contains(fn(ProjectAccess $a) => $a->status === ProjectAccess::IN_PROGRESS);
+        return $current->contains(fn (ProjectAccess $a) => $a->status === ProjectAccess::IN_PROGRESS);
     }
-
 
     private function respond(mixed $data, ?string $message = null, int $status = 200): JsonResponse
     {

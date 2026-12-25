@@ -10,7 +10,7 @@ class SaveIssueNoteRequest extends FormRequest
     // the admin role middleware on the route already guards this
     public function authorize(): bool
     {
-        return true; 
+        return true;
     }
 
     public function rules(): array

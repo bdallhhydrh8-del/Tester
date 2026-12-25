@@ -39,8 +39,9 @@ class MergeIssuesRequest extends FormRequest
             $target = Issue::where('project_id', $projectId)
                 ->find($targetId);
 
-            if (!$target) {
+            if (! $target) {
                 $v->errors()->add('issue', 'The target issue does not exist in this project.');
+
                 return;
             }
 
@@ -53,7 +54,7 @@ class MergeIssuesRequest extends FormRequest
             } elseif (Issue::whereIn('id', $ids)
                 ->where(function ($q) use ($projectId) {
                     $q->where('project_id', '!=', $projectId)
-                      ->orWhereHas('duplicates');
+                        ->orWhereHas('duplicates');
                 })
                 ->exists()) {
                 $v->errors()->add('duplicate_ids', 'Duplicates must be in the same project and must not have duplicates of their own.');

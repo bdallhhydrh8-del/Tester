@@ -12,11 +12,14 @@ use Tests\TestCase;
 
 class IssueApiTest extends TestCase
 {
-    use RefreshDatabase, BuildsProjectData;
+    use BuildsProjectData, RefreshDatabase;
 
     private User $tester;
+
     private Project $project;
+
     private ProjectAccess $access;
+
     private Card $c1;
 
     protected function setUp(): void

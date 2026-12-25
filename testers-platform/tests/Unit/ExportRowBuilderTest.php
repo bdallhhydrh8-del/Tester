@@ -1,62 +1,39 @@
 <?php
 
-namespace App\Services\Results;
+namespace Tests\Unit;
 
-class ExportRowBuilder
+use App\Services\Results\ExportRowBuilder;
+use PHPUnit\Framework\TestCase;
+
+class ExportRowBuilderTest extends TestCase
 {
-    public const HEADER = [
-        'المختبر', 'المحاولة', 'رابط الدعوة', 'رقم المهمة', 'المهمة', 'المدة (د:ث)',
-        'هل أنجز المهمة؟', 'سهولة المهمة (من 5)', 'سبب المشكلة', 'وصف المشكلة',
-        'ملاحظات المختبر', 'إجابات الأسئلة',
-    ];
-
-    /** @param iterable<array> $answers  (الاسم والهاتف لا يُقرآن أبدًا: FR-E2) */
-    public function rows(iterable $answers): \Generator
+    public function test_rows_use_tester_numbers_and_omit_private_fields(): void
     {
-        yield self::HEADER;
+        $answer = [
+            'tester_number' => 12,
+            'name' => 'Private Name',
+            'phone' => 'Private Phone',
+            'notes' => 'ممتاز',
+            'success' => true,
+            'duration_seconds' => 83,
+        ];
 
-        foreach ($answers as $a) {
-            yield [
-                ExportLabels::tester($a['tester_number'] ?? null),
-                $a['attempt'] ?? '',
-                self::guard($a['link_name'] ?? ''),
-                $a['card_position'] ?? '',
-                self::guard($a['card_title'] ?? ''),
-                ExportLabels::duration($a['duration_seconds'] ?? null),
-                isset($a['success']) ? ($a['success'] ? 'نعم' : 'لا') : '',
-                $a['ease'] ?? '',
-                ExportLabels::reason($a['problem_reason'] ?? null),
-                self::guard($a['problem_description'] ?? ''),
-                self::guard($a['notes'] ?? ''),
-                self::guard($this->customCell($a['questions'] ?? [], $a['custom_answers'] ?? [])),
-            ];
-        }
+        [$header, $row] = iterator_to_array((new ExportRowBuilder)->rows([$answer]));
+        $this->assertSame(ExportRowBuilder::HEADER, $header);
+        $this->assertCount(count($header), $row);
+        $this->assertSame('مختبر #12', $row[0]);
+        $this->assertSame('1:23', $row[5]);
+        $this->assertSame('نعم', $row[6]);
+        $this->assertSame('ممتاز', $row[10]);
+        $this->assertNotContains($answer['name'], $row);
+        $this->assertNotContains($answer['phone'], $row);
     }
 
-    /** حماية من حقن الصيغ: أي نص يبدأ بـ = + - @ يأخذ فاصلة عليا في أوله */
-    public static function guard(mixed $value): string
+    public function test_formula_like_cells_are_escaped_and_normal_text_is_preserved(): void
     {
-        $text = (string) $value;
-
-        return preg_match('/^[=+\-@\t\r]/', $text) ? "'".$text : $text;
-    }
-
-    /** كل سؤال في سطر مستقل داخل الخلية: • السؤال: الإجابة */
-    private function customCell(array $questions, array $answers): string
-    {
-        $labels = [];
-        foreach ($questions as $q) {
-            $labels[(string) ($q['id'] ?? '')] = $q['label'] ?? '';
+        foreach (['=', '+', '-', '@', "\t", "\r"] as $prefix) {
+            $this->assertSame("'".$prefix.'value', ExportRowBuilder::guard($prefix.'value'));
         }
-
-        $lines = [];
-        foreach ($answers as $id => $answer) {
-            $value = is_array($answer) ? implode('، ', array_map('strval', $answer)) : (string) $answer;
-            if ($value !== '') {
-                $lines[] = '• '.($labels[(string) $id] ?? $id).': '.$value;
-            }
-        }
-
-        return implode("\n", $lines);
+        $this->assertSame('سهل', ExportRowBuilder::guard('سهل'));
     }
 }

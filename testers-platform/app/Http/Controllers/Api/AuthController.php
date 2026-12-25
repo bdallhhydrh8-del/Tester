@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers\Api;
 
-use App\Http\Controllers\Controller;
 use App\Enums\Role;
+use App\Http\Controllers\Controller;
 use App\Http\Resources\AdminResource;
 use App\Http\Resources\TesterResource;
 use App\Models\User;
@@ -24,8 +24,8 @@ class AuthController extends Controller
 
         // Rate limit per account and per IP
         $keys = [
-            'admin-login:account:' . Str::lower($data['username']),
-            'admin-login:ip:' . $request->ip(),
+            'admin-login:account:'.Str::lower($data['username']),
+            'admin-login:ip:'.$request->ip(),
         ];
 
         foreach ($keys as $key) {

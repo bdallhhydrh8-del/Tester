@@ -8,7 +8,6 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rules\Password;
 
 class ProfileController extends Controller
@@ -81,13 +80,8 @@ class ProfileController extends Controller
         ];
     }
 
-    /** FR-D6. Dev 2 owns the projects table: remove the checks once it is merged. */
     private function projectsCreated(User $user): int
     {
-        if (! Schema::hasTable('projects') || ! Schema::hasColumn('projects', 'created_by')) {
-            return 0;
-        }
-
         return DB::table('projects')->where('created_by', $user->id)->count();
     }
 

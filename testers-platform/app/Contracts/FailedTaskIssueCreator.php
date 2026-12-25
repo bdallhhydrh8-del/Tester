@@ -4,6 +4,7 @@ namespace App\Contracts;
 
 use App\Models\Card;
 use App\Models\ProjectAccess;
+
 interface FailedTaskIssueCreator
 {
     /**

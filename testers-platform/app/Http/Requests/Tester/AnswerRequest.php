@@ -4,7 +4,6 @@ namespace App\Http\Requests\Tester;
 
 use Illuminate\Foundation\Http\FormRequest;
 
-
 /**
  * POST /tester/projects/{project}/cards/{card}/answer
  *
@@ -21,7 +20,7 @@ class AnswerRequest extends FormRequest
     }
 
     public function rules(): array
-    {  
+    {
         return ['success' => ['required', 'boolean']];
 
     }

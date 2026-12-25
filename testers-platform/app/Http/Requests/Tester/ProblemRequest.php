@@ -14,12 +14,14 @@ use Illuminate\Validation\Rule;
  *   file_ids     optional screenshots, at most 5
  *   action       continue (the next task opens) or end (the test ends early)
  */
-
 class ProblemRequest extends FormRequest
 {
     public const REASONS = ['slow_connection', 'did_not_understand', 'unclear_interface', 'other'];
 
-    public function authorize(): bool { return true; }
+    public function authorize(): bool
+    {
+        return true;
+    }
 
     public function rules(): array
     {

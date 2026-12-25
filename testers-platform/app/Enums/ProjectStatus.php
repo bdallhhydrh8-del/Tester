@@ -8,9 +8,8 @@ enum ProjectStatus: string
     case Live = 'live';
     case Done = 'done';
 
-    
-    //Admin can change a project from disabled to live, live to done, done to live.
-    
+    // Admin can change a project from disabled to live, live to done, done to live.
+
     public function canMoveTo(self $next): bool
     {
         return match ($this) {

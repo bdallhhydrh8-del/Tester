@@ -13,7 +13,9 @@ use Illuminate\Support\Facades\RateLimiter;
 class TesterLogin
 {
     private const PHONE_LIMIT = 5;
+
     private const IP_LIMIT = 20;
+
     private const WINDOW_SECONDS = 900; // 15 minutes
 
     /** Finds the registered tester for this phone, with rate limiting. */
@@ -27,8 +29,8 @@ class TesterLogin
             ]);
         }
 
-        $phoneKey = 'tester-login:phone:' . $phone;
-        $ipKey = 'tester-login:ip:' . $request->ip();
+        $phoneKey = 'tester-login:phone:'.$phone;
+        $ipKey = 'tester-login:ip:'.$request->ip();
 
         if (RateLimiter::tooManyAttempts($phoneKey, self::PHONE_LIMIT)
             || RateLimiter::tooManyAttempts($ipKey, self::IP_LIMIT)) {

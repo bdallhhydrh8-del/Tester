@@ -23,12 +23,12 @@ class AdminManagementTest extends TestCase
     private function admin(string $username = 'a1', string $status = 'active'): User
     {
         return User::create([
-            'role' => 'admin', 'status' => $status, 'name' => 'Admin ' . $username,
+            'role' => 'admin', 'status' => $status, 'name' => 'Admin '.$username,
             'username' => $username, 'password' => 'adminpass123',
         ]);
     }
 
-       public function test_only_the_super_admin_can_manage_admins(): void
+    public function test_only_the_super_admin_can_manage_admins(): void
     {
         // Not logged in: must be checked before any actingAs()
         $this->getJson('/api/admins')->assertStatus(401);
@@ -43,7 +43,7 @@ class AdminManagementTest extends TestCase
         $this->actingAs($tester, 'sanctum')->getJson('/api/admins')->assertStatus(403);
     }
 
-     public function test_super_admin_creates_and_lists_admins(): void
+    public function test_super_admin_creates_and_lists_admins(): void
     {
         $boss = $this->superAdmin();
 
@@ -67,7 +67,7 @@ class AdminManagementTest extends TestCase
 
     }
 
-   public function test_create_validates_input_and_unique_username(): void
+    public function test_create_validates_input_and_unique_username(): void
     {
         $boss = $this->superAdmin();
         $this->admin('taken');
@@ -87,7 +87,7 @@ class AdminManagementTest extends TestCase
             ->assertStatus(422)->assertJsonValidationErrors('password');
     }
 
-     public function test_admin_password_rules(): void
+    public function test_admin_password_rules(): void
     {
         $boss = $this->superAdmin();
 
@@ -101,7 +101,7 @@ class AdminManagementTest extends TestCase
         foreach ($cases as [$password, $confirmation]) {
             $this->actingAs($boss, 'sanctum')
                 ->postJson('/api/admins', [
-                    'name' => 'X', 'username' => 'pw' . random_int(1000, 9999),
+                    'name' => 'X', 'username' => 'pw'.random_int(1000, 9999),
                     'password' => $password, 'password_confirmation' => $confirmation,
                 ])
                 ->assertStatus(422)->assertJsonValidationErrors('password');
@@ -110,8 +110,7 @@ class AdminManagementTest extends TestCase
         $this->assertSame(0, User::where('role', 'admin')->count());
     }
 
-
-     public function test_update_changes_data_and_ends_sessions_on_new_password(): void
+    public function test_update_changes_data_and_ends_sessions_on_new_password(): void
     {
         $boss = $this->superAdmin();
         $admin = $this->admin();

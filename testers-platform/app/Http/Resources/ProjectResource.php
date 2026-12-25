@@ -12,7 +12,7 @@ class ProjectResource extends JsonResource
         return [
             'id' => $this->id,
             'name' => $this->name,
-            'type' => $this->type,      
+            'type' => $this->type,
             'link' => $this->link,
             'note' => $this->note,
             'status' => $this->status,

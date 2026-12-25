@@ -18,9 +18,7 @@ use Throwable;
  */
 class ImageUploadService implements UploadService
 {
-    public function __construct(private UploadSettings $settings)
-    {
-    }
+    public function __construct(private UploadSettings $settings) {}
 
     public function store(User $tester, UploadedFile $file): StoredFile
     {

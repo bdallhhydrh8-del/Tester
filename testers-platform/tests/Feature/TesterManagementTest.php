@@ -24,7 +24,7 @@ class TesterManagementTest extends TestCase
             'phone' => $phone, 'tester_number' => $number]);
     }
 
-       public function test_only_admins_can_see_testers(): void
+    public function test_only_admins_can_see_testers(): void
     {
         // Not logged in: must be checked before any actingAs()
         $this->getJson('/api/testers')->assertStatus(401);

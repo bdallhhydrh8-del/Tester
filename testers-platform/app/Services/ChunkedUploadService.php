@@ -23,9 +23,7 @@ use Throwable;
  */
 class ChunkedUploadService
 {
-    public function __construct(private UploadSettings $settings)
-    {
-    }
+    public function __construct(private UploadSettings $settings) {}
 
     private function disk(): Filesystem
     {

@@ -2,9 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Models\Card;
 use App\Models\Issue;
+use App\Models\Project;
 use App\Models\ProjectAccess;
 use App\Models\TaskResponse;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
 use Tests\Concerns\BuildsProjectData;
@@ -12,7 +15,7 @@ use Tests\TestCase;
 
 class FailedTaskIssueTest extends TestCase
 {
-    use RefreshDatabase, BuildsProjectData;
+    use BuildsProjectData, RefreshDatabase;
 
     protected function setUp(): void
     {
@@ -20,7 +23,7 @@ class FailedTaskIssueTest extends TestCase
         Queue::fake(); // the finish event schedules an AI summary
     }
 
-    /** @return array{0:\App\Models\User,1:\App\Models\Project,2:\App\Models\Card,3:ProjectAccess,4:string} */
+    /** @return array{0:User,1:Project,2:Card,3:ProjectAccess,4:string} */
     private function failedTask(): array
     {
         $tester = $this->tester();

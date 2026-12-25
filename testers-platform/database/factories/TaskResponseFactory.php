@@ -8,7 +8,7 @@ use App\Models\TaskResponse;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
- * Responses in every state, for the shared seed script (Dev 4 builds the results screens on it).
+ * Responses in every state, for the shared seed script.
  *
  *   TaskResponse::factory()->submitted()->create([...])      normal answer
  *   TaskResponse::factory()->idle()->create([...])           duration above the 30-minute cap
@@ -24,8 +24,8 @@ class TaskResponseFactory extends Factory
     {
         return [
             'project_access_id' => ProjectAccess::factory(),
-            'card_id' => Card::factory(), // needs a CardFactory from Dev 2
-            
+            'card_id' => Card::factory(),
+
             'card_snapshot' => [
                 'title' => 'مهمة إنشاء حساب جديد',
                 'position' => 1,
@@ -42,7 +42,7 @@ class TaskResponseFactory extends Factory
     /** The tester pressed "Start task" and is still doing it. */
     public function inTask(): static
     {
-        return $this->state(fn() => [
+        return $this->state(fn () => [
             'task_started_at' => now()->subMinutes(random_int(1, 20)),
         ]);
     }
@@ -50,7 +50,7 @@ class TaskResponseFactory extends Factory
     /** "Done with task" pressed, questions not submitted yet. */
     public function taskDone(?int $seconds = null): static
     {
-        return $this->state(fn() => $this->timing($seconds) + [
+        return $this->state(fn () => $this->timing($seconds) + [
             'success' => fake()->boolean(80),
         ]);
     }

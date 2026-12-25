@@ -16,6 +16,7 @@ interface ResultsDataSource
 
     /**
      * One row per attempt (FR-I10).
+     *
      * @param  array{device_type?:string, tester_status?:string, invitation_id?:int}  $filters
      * @return array<int, array{access_id:int, tester_number:?int, attempt:int, link_name:?string, invitation_id:?int, status:string, device_type:?string, browser:?string, os:?string, started_at:?string, finished_at:?string}>
      */
@@ -23,13 +24,15 @@ interface ResultsDataSource
 
     /**
      * Every response of the matching attempts, submitted or running.
+     *
      * @return array<int, array{id:int, access_id:int, tester_number:?int, attempt:int, link_name:?string, card_id:?int, card_position:int, card_title:?string, instructions:string, questions:array, submitted:bool, duration_seconds:?int, success:?bool, ease:?int, notes:?string, custom_answers:array, problem_reason:?string, problem_description:?string, issue_id:?int}>
      */
     public function answers(int $project, array $filters = []): array;
 
     /**
      * One attempt with its answers (plus file_ids). Without $accessId: the tester's latest attempt.
-     * @return array{access: array, answers: array}|null  null = no such tester or attempt in this project
+     *
+     * @return array{access: array, answers: array}|null null = no such tester or attempt in this project
      */
     public function testerAnswers(int $project, int $number, ?int $accessId = null): ?array;
 

@@ -36,12 +36,13 @@ trait BuildsProjectData
     }
 
     private static int $projectCounter = 0;
+
     protected function project(array $o = []): Project
     {
-    return Project::create($o + [
-        'name' => 'Shop app '.++self::$projectCounter, 'type' => 'website', 'link' => 'https://example.com',
-        'note' => 'note', 'status' => 'live', 'created_by' => $this->admin()->id,
-    ]);
+        return Project::create($o + [
+            'name' => 'Shop app '.++self::$projectCounter, 'type' => 'website', 'link' => 'https://example.com',
+            'note' => 'note', 'status' => 'live', 'created_by' => $this->admin()->id,
+        ]);
     }
 
     protected function card(Project $project, int $position, array $o = []): Card

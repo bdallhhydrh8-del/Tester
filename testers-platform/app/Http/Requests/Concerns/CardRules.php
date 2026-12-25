@@ -27,6 +27,7 @@ trait CardRules
                         $display = $question['display'] ?? 'list';
                         if ($display === 'scale' && ($question['type'] ?? null) !== 'radio') {
                             $fail('Only a single-choice question can be shown as a scale.');
+
                             return;
                         }
                     }

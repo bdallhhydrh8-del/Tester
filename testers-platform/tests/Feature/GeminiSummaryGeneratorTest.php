@@ -33,7 +33,7 @@ class GeminiSummaryGeneratorTest extends TestCase
             $text = $r['contents'][0]['parts'][0]['text'];
 
             return $r->hasHeader('x-goog-api-key', 'test-key')
-                && str_contains($r->url(), 'gemini-2.5-flash:generateContent')
+                && str_contains($r->url(), 'gemini-3.5-flash:generateContent')
                 && str_contains($text, 'checkout is slow')
                 && str_contains($text, 'ممتاز');
         });

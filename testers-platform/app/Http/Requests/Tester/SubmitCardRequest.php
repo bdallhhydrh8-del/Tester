@@ -4,9 +4,9 @@ namespace App\Http\Requests\Tester;
 
 use App\Models\TaskResponse;
 use App\Services\CardFlowService;
+use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
-use Illuminate\Contracts\Validation\Validator;
 
 /**
  * POST /tester/projects/{project}/cards/{card}/submit
@@ -26,7 +26,10 @@ class SubmitCardRequest extends FormRequest
 {
     private ?array $definition = null;
 
-    public function authorize(): bool { return true; }
+    public function authorize(): bool
+    {
+        return true;
+    }
 
     /** The card as the tester saw it: the saved copy once the task has started. */
     private function definition(): array
@@ -72,7 +75,9 @@ class SubmitCardRequest extends FormRequest
 
         foreach ($questions as $question) {
             $id = $question['id'] ?? null;
-            if (! is_string($id) || $id === '') continue;
+            if (! is_string($id) || $id === '') {
+                continue;
+            }
 
             $key = 'custom_answers.'.$id;
             $required = ! empty($question['required']);

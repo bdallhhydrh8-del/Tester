@@ -8,7 +8,7 @@ use Tests\TestCase;
 
 class ResultsEndpointsTest extends TestCase
 {
-    use RefreshDatabase, BuildsProjectData;
+    use BuildsProjectData, RefreshDatabase;
 
     private array $s;
 
@@ -101,7 +101,8 @@ class ResultsEndpointsTest extends TestCase
         $csv = $res->streamedContent();
 
         $this->assertStringStartsWith("\xEF\xBB\xBF", $csv);
-        $this->assertStringContainsString('tester_number,attempt,link_name,card_position,card_title,seconds,success,ease,problem_reason,problem_description,notes,custom_answers', $csv);
+        $header = str_getcsv(strtok(substr($csv, 3), "\n"), ',', '"', '');
+        $this->assertSame(['المختبر', 'المحاولة', 'رابط الدعوة', 'رقم المهمة', 'المهمة', 'المدة (د:ث)', 'هل أنجز المهمة؟', 'سهولة المهمة (من 5)', 'سبب المشكلة', 'وصف المشكلة', 'ملاحظات المختبر', 'إجابات الأسئلة'], $header);
         $this->assertStringContainsString('ممتاز', $csv);
         $this->assertStringContainsString('الزر لا يعمل', $csv);
         $this->assertStringNotContainsString($this->s['t1']->phone, $csv);
@@ -115,7 +116,8 @@ class ResultsEndpointsTest extends TestCase
         $csv = $this->asAdmin()->post($this->url('/export/issues'))->streamedContent();
 
         $this->assertStringStartsWith("\xEF\xBB\xBF", $csv);
-        $this->assertStringContainsString('issue_id,tester_number,attempt,card_position,card_title,reason,description,status', $csv);
+        $header = str_getcsv(strtok(substr($csv, 3), "\n"), ',', '"', '');
+        $this->assertSame(['رقم البلاغ', 'المختبر', 'المحاولة', 'رقم المهمة', 'المهمة', 'سبب المشكلة', 'الوصف', 'الحالة', 'مكرر لبلاغ رقم', 'تاريخ البلاغ'], $header);
         $this->assertStringContainsString('الزر لا يعمل', $csv);
         $this->assertStringNotContainsString('secret', $csv);
         $this->assertStringNotContainsString($this->s['t2']->phone, $csv);

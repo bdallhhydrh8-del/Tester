@@ -22,9 +22,28 @@ class ProjectFactory extends Factory
         ];
     }
 
-    public function website(): static  { return $this->state(fn () => ['type' => 'website']); }
-    public function app(): static      { return $this->state(fn () => ['type' => 'app']); }
-    public function live(): static     { return $this->state(fn () => ['status' => 'live']); }
-    public function disabled(): static { return $this->state(fn () => ['status' => 'disabled']); }
-    public function done(): static     { return $this->state(fn () => ['status' => 'done']); }
+    public function website(): static
+    {
+        return $this->state(fn () => ['type' => 'website']);
+    }
+
+    public function app(): static
+    {
+        return $this->state(fn () => ['type' => 'app']);
+    }
+
+    public function live(): static
+    {
+        return $this->state(fn () => ['status' => 'live']);
+    }
+
+    public function disabled(): static
+    {
+        return $this->state(fn () => ['status' => 'disabled']);
+    }
+
+    public function done(): static
+    {
+        return $this->state(fn () => ['status' => 'done']);
+    }
 }

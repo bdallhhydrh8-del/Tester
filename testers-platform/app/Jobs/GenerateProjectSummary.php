@@ -13,13 +13,16 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Throwable;
 
-class GenerateProjectSummary implements ShouldQueue, ShouldBeUniqueUntilProcessing
+class GenerateProjectSummary implements ShouldBeUniqueUntilProcessing, ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable;
 
     public int $tries = 3;
+
     public array $backoff = [30, 120];   // seconds between attempts
+
     public int $timeout = 60;            // keep below the queue's retry_after (90)
+
     public int $uniqueFor = 120;         // longer than the scheduling delay
 
     public function __construct(public int $projectId) {}

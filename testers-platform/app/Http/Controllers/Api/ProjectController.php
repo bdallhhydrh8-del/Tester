@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Api;
 
-use Illuminate\Support\Str;
 use App\Enums\ProjectStatus;
 use App\Http\Controllers\Concerns\RespondsWithErrors;
 use App\Http\Controllers\Controller;
@@ -16,13 +15,14 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class ProjectController extends Controller
 {
     use RespondsWithErrors;
 
-    // GET /projects?status=live&page=1&per_page=15 
+    // GET /projects?status=live&page=1&per_page=15
     public function index(Request $request): AnonymousResourceCollection
     {
         $request->validate([
@@ -42,7 +42,7 @@ class ProjectController extends Controller
         return ProjectResource::collection($projects)->additional(['message' => 'ok']);
     }
 
-    // POST /projects: starts as live and copies the default cards 
+    // POST /projects: starts as live and copies the default cards
     public function store(StoreProjectRequest $request): JsonResponse
     {
         $project = DB::transaction(function () use ($request) {
@@ -78,14 +78,14 @@ class ProjectController extends Controller
             ->setStatusCode(201);
     }
 
-    // GET /projects/{project} 
+    // GET /projects/{project}
     public function show(Project $project): ProjectResource
     {
         return (new ProjectResource($project->load('cards')))
             ->additional(['message' => 'ok']);
     }
 
-    // PATCH /projects/{project}: name, type, link, note 
+    // PATCH /projects/{project}: name, type, link, note
     public function update(UpdateProjectRequest $request, Project $project): ProjectResource
     {
         $project->update($request->validated());
@@ -94,7 +94,7 @@ class ProjectController extends Controller
             ->additional(['message' => 'Project updated']);
     }
 
-    // POST /projects/{project}/status  body: { "status": "live" } 
+    // POST /projects/{project}/status  body: { "status": "live" }
     public function updateStatus(Request $request, Project $project): JsonResponse|ProjectResource
     {
         $data = $request->validate([
@@ -103,7 +103,7 @@ class ProjectController extends Controller
 
         $next = ProjectStatus::from($data['status']);
 
-        // Allowed: disabled to live, live to done, done to live (FR-P3). Anything else is 409.
+        // ProjectStatus defines the permitted transitions.
         if (! $project->status->canMoveTo($next)) {
             return $this->fail(
                 "A {$project->status->value} project cannot become {$next->value}",

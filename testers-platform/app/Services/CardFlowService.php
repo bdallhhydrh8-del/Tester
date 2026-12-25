@@ -12,10 +12,15 @@ use App\Models\TaskResponse;
 class CardFlowService
 {
     public const STEP_READY = 'ready';        // instructions, timer not running
+
     public const STEP_RUNNING = 'running';    // Start pressed, timer running
+
     public const STEP_FEEDBACK = 'feedback';  // answered Yes: ease, custom questions, notes, file
+
     public const STEP_PROBLEM = 'problem';    // answered No: reason, description, images
+
     public const STEP_FINISHED = 'finished';  // every task submitted: thank-you
+
     public const STEP_ENDED = 'ended';          // the tester ended the test early: thank-you
 
     /**
@@ -81,7 +86,7 @@ class CardFlowService
         return $response->success === true ? self::STEP_FEEDBACK : self::STEP_PROBLEM;
     }
 
-      /**
+    /**
      * Everything the task screen needs. Returned by current-card (also used to resume),
      * starttask, answer, submit and problem, so the client always gets the same shape.
      * 'card' is an array from definition(): the saved snapshot once the task started,

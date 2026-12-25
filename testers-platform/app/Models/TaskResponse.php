@@ -50,7 +50,7 @@ class TaskResponse extends Model
     public function card(): BelongsTo
     {
         // Cards are soft-deleted, and an old response must still reach its card.
-        return $this->belongsTo(Card::class)->withTrashed(); // Dev 2's model
+        return $this->belongsTo(Card::class)->withTrashed();
     }
 
     public function files(): MorphMany

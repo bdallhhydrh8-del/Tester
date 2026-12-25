@@ -9,7 +9,7 @@ use Illuminate\Http\JsonResponse;
 
 class SettingController extends Controller
 {
-    // GET /settings/default-cards 
+    // GET /settings/default-cards
     public function showDefaultCards(): JsonResponse
     {
         return response()->json([
@@ -18,7 +18,7 @@ class SettingController extends Controller
         ]);
     }
 
-    // PUT /settings/default-cards: replaces the default form. New projects only. 
+    // PUT /settings/default-cards: replaces the default form. New projects only.
     public function updateDefaultCards(UpdateDefaultCardsRequest $request): JsonResponse
     {
         // Store every field, so the project "create" step always finds the same shape

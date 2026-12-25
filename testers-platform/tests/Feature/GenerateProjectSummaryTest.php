@@ -10,13 +10,13 @@ use App\Services\Results\ProjectNotesSource;
 use App\Services\Results\SummaryScheduler;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
+use Tests\Concerns\BuildsProjectData;
 use Tests\TestCase;
-
 
 class GenerateProjectSummaryTest extends TestCase
 {
+    use BuildsProjectData;
     use RefreshDatabase;
-    use \Tests\Concerns\BuildsProjectData;
 
     private int $pid;
 

@@ -23,10 +23,10 @@ class IssueController extends Controller
             ->with(['tester:id,tester_number', 'card:id,title,position'])
             ->withCount(['files', 'duplicates'])
             ->whereNull('merged_into_id')
-            ->when($f['project_id'] ?? null, fn($q, $v) => $q->where('project_id', $v))
-            ->when($f['card_id'] ?? null, fn($q, $v) => $q->where('card_id', $v))
-            ->when($f['status'] ?? null, fn($q, $v) => $q->where('status', $v))
-            ->when($f['reason'] ?? null, fn($q, $v) => $q->where('reason', $v))
+            ->when($f['project_id'] ?? null, fn ($q, $v) => $q->where('project_id', $v))
+            ->when($f['card_id'] ?? null, fn ($q, $v) => $q->where('card_id', $v))
+            ->when($f['status'] ?? null, fn ($q, $v) => $q->where('status', $v))
+            ->when($f['reason'] ?? null, fn ($q, $v) => $q->where('reason', $v))
             ->orderByDesc('id')
             ->paginate($r->perPage(), ['*'], 'page', $r->pageNumber());
 

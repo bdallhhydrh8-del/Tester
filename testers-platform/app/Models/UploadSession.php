@@ -8,7 +8,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class UploadSession extends Model
 {
     public const OPEN = 'open';
+
     public const COMPLETED = 'completed';
+
     public const EXPIRED = 'expired';
 
     protected $fillable = [

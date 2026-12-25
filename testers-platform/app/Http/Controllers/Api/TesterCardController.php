@@ -2,13 +2,13 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Contracts\FailedTaskIssueCreator;
 use App\Events\TesterFinishedProject;
 use App\Exceptions\TesterFlowException;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Tester\SubmitCardRequest;
-use App\Contracts\FailedTaskIssueCreator;
 use App\Http\Requests\Tester\AnswerRequest;
 use App\Http\Requests\Tester\ProblemRequest;
+use App\Http\Requests\Tester\SubmitCardRequest;
 use App\Models\Card;
 use App\Models\ProjectAccess;
 use App\Models\TaskResponse;
@@ -17,7 +17,6 @@ use App\Services\FileAttachmentService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-
 
 /**
  * The card flow. Every route here sits behind the tester.project middleware, which has
@@ -152,7 +151,7 @@ class TesterCardController extends Controller
                 throw new TesterFlowException('wrong_step');
             }
 
-            // Dev 4 creates the issue and attaches the screenshots, in this same transaction.
+            // Save the issue and its screenshots in the same transaction as the response.
             $issues->createFromFailedTask(
                 $access,
                 $card,
@@ -191,7 +190,6 @@ class TesterCardController extends Controller
         return $this->flow->state($access);
     }
 
-    // Replace with Dev 1's response helper if the project has one.
     private function respond(mixed $data, ?string $message = null, int $status = 200): JsonResponse
     {
         return response()->json(['data' => $data, 'message' => $message], $status);
@@ -209,9 +207,15 @@ class TesterCardController extends Controller
     /** The task must have started, been answered, and not be done yet. */
     private function assertAnswered(?TaskResponse $response): TaskResponse
     {
-        if (! $response || ! $response->task_started_at) throw new TesterFlowException('task_not_started');
-        if ($response->isSubmitted()) throw new TesterFlowException('already_submitted');
-        if (! $response->task_ended_at) throw new TesterFlowException('task_not_answered');
+        if (! $response || ! $response->task_started_at) {
+            throw new TesterFlowException('task_not_started');
+        }
+        if ($response->isSubmitted()) {
+            throw new TesterFlowException('already_submitted');
+        }
+        if (! $response->task_ended_at) {
+            throw new TesterFlowException('task_not_answered');
+        }
 
         return $response;
     }

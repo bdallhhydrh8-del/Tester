@@ -42,7 +42,7 @@ TXT;
         $response = Http::withHeaders(['x-goog-api-key' => $this->apiKey])
             ->timeout($this->timeout)
             ->acceptJson()
-            ->post(self::BASE . $this->model . ':generateContent', [
+            ->post(self::BASE.$this->model.':generateContent', [
                 'system_instruction' => [
                     'parts' => [['text' => self::SYSTEM]],
                 ],

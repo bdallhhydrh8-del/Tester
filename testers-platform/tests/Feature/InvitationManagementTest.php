@@ -5,10 +5,8 @@ namespace Tests\Feature;
 use App\Models\Invitation;
 use App\Models\User;
 use App\Services\GrantService;
-use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -17,45 +15,6 @@ class InvitationManagementTest extends TestCase
     use RefreshDatabase;
 
     private array $frontend = ['Origin' => 'http://localhost:3000'];
-
-    protected function setUp(): void
-    {
-        parent::setUp();
-
-        // Stand-ins, only while Dev 2's and Dev 3's real migrations are not merged yet.
-        // Delete these two blocks once the real tables exist.
-        if (! Schema::hasTable('projects')) {
-            Schema::create('projects', function (Blueprint $table) {
-                $table->id();
-                $table->string('name');
-                $table->string('type');
-                $table->string('link')->nullable();
-                $table->text('note')->nullable();
-                $table->string('status')->default('live');
-                $table->unsignedBigInteger('created_by')->nullable();
-                $table->timestamps();
-            });
-        }
-
-        // FR-I10: one attempt per tester, project and link
-        if (! Schema::hasTable('project_accesses')) {
-            Schema::create('project_accesses', function (Blueprint $table) {
-                $table->id();
-                $table->unsignedBigInteger('tester_id');
-                $table->unsignedBigInteger('project_id');
-                $table->unsignedBigInteger('invitation_id');
-                $table->string('status')->default('not_started');
-                $table->timestamp('started_at')->nullable();
-                $table->timestamp('finished_at')->nullable();
-                $table->timestamp('last_opened_at')->nullable();
-                $table->string('browser')->nullable();
-                $table->string('os')->nullable();
-                $table->string('device_type')->nullable();
-                $table->timestamps();
-                $table->unique(['tester_id', 'project_id', 'invitation_id']);
-            });
-        }
-    }
 
     private function admin(): User
     {
@@ -68,7 +27,7 @@ class InvitationManagementTest extends TestCase
     private function tester(int $number): User
     {
         return User::create(['role' => 'tester', 'status' => 'active', 'name' => "Tester {$number}",
-            'phone' => '+96777100000' . $number, 'tester_number' => $number]);
+            'phone' => '+96777100000'.$number, 'tester_number' => $number]);
     }
 
     private function project(string $name = 'Shop app'): int
@@ -84,7 +43,7 @@ class InvitationManagementTest extends TestCase
     private function link(array $projectIds, array $overrides = []): Invitation
     {
         $link = Invitation::create(array_merge([
-            'name' => 'Link ' . Str::random(4),
+            'name' => 'Link '.Str::random(4),
             'token' => Str::random(40),
             'created_by' => $this->admin()->id,
         ], $overrides));
@@ -129,7 +88,7 @@ class InvitationManagementTest extends TestCase
         $token = $response->json('data.token');
         $this->assertSame(40, strlen($token));
 
-        $expectedUrl = rtrim(config('tester.frontend_url'), '/') . '/join/' . $token;
+        $expectedUrl = rtrim(config('tester.frontend_url'), '/').'/join/'.$token;
         $response->assertJsonPath('data.share_url', $expectedUrl);
         $this->assertStringStartsWith('https://wa.me/?text=', $response->json('data.whatsapp_url'));
         $this->assertStringContainsString(rawurlencode($expectedUrl), $response->json('data.whatsapp_url'));
@@ -328,7 +287,7 @@ class InvitationManagementTest extends TestCase
 
         $grants->grant($tester, $link);
 
-        // The tester makes progress on the attempt (Dev 3's code does this)
+        // The tester makes progress on the attempt.
         DB::table('project_accesses')->where('tester_id', $tester->id)
             ->update(['status' => 'in_progress', 'started_at' => now()]);
 

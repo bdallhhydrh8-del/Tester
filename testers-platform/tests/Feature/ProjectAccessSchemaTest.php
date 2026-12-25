@@ -8,9 +8,6 @@ use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/**
- * Runs only after Dev 2's projects and cards tables, models and factories are in main.
- */
 class ProjectAccessSchemaTest extends TestCase
 {
     use RefreshDatabase;

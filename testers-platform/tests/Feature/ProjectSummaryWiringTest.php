@@ -12,7 +12,7 @@ use Tests\TestCase;
 
 class ProjectSummaryWiringTest extends TestCase
 {
-    use RefreshDatabase, BuildsProjectData;
+    use BuildsProjectData, RefreshDatabase;
 
     public function test_finishing_and_ending_early_both_schedule_a_summary(): void
     {
@@ -32,7 +32,7 @@ class ProjectSummaryWiringTest extends TestCase
         $notes = (new EloquentProjectNotesSource)->notesFor($s['project']->id);
 
         $this->assertContains('ممتاز', $notes);
-        $this->assertContains('الزر لا يعمل', $notes); // from the issue
+        $this->assertContains('Problem (other): الزر لا يعمل', $notes);
         $this->assertSame([], (new EloquentProjectNotesSource)->notesFor(999999));
     }
 }

@@ -2,10 +2,10 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 
 class Card extends Model
 {
@@ -40,10 +40,8 @@ class Card extends Model
         return $this->belongsTo(Project::class);
     }
 
-    
-    //The copy Dev 3 stores in responses.card_snapshot when a tester submits,
-    //so editing the card later never changes old answers (FR-P11).
-     
+    // Keep historical answers independent of later card edits (FR-P11).
+
     public function toSnapshot(): array
     {
         return [

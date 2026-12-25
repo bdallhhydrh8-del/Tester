@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 /**
- * Ready-made files for seeds and tests (Dev 4 builds screenshots and results screens with it).
+ * Ready-made files for seeds and tests.
  *
  *   StoredFile::factory()->withImage()->attachedTo($issue)->create();
  *

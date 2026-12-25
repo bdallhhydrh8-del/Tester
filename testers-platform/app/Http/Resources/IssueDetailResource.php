@@ -25,7 +25,7 @@ class IssueDetailResource extends IssueResource
                 'description' => $i->description,
                 'file_ids' => $i->files->pluck('id')->values(),
                 'reported_at' => $i->created_at?->toIso8601ZuluString(),
-                ])->values(),
+            ])->values(),
         ];
     }
 }

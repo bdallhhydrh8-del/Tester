@@ -87,7 +87,6 @@ class SingleUploadTest extends TestCase
 
     private function tester(): User
     {
-        // Adjust to Dev 1's factory if it needs more fields (phone, tester_number...).
         return User::factory()->create(['role' => 'tester']);
     }
 }

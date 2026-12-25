@@ -14,7 +14,7 @@ class RunBackup extends Command
 
     public function handle(): int
     {
-        $config = config('database.connections.' . config('database.default'));
+        $config = config('database.connections.'.config('database.default'));
 
         if (! in_array($config['driver'] ?? '', ['mysql', 'mariadb'], true)) {
             $this->error('Backups need a MySQL database.');
@@ -50,9 +50,9 @@ class RunBackup extends Command
     {
         $process = new Process([
             config('tester.mysqldump_path'),
-            '--host=' . $config['host'],
-            '--port=' . $config['port'],
-            '--user=' . $config['username'],
+            '--host='.$config['host'],
+            '--port='.$config['port'],
+            '--user='.$config['username'],
             '--single-transaction',
             '--routines',
             '--default-character-set=utf8mb4',
@@ -71,12 +71,12 @@ class RunBackup extends Command
 
         if (! $process->isSuccessful()) {
             @unlink($file);
-            $this->error('Database dump failed: ' . trim($process->getErrorOutput()));
+            $this->error('Database dump failed: '.trim($process->getErrorOutput()));
 
             return false;
         }
 
-        $this->line('Database saved: ' . basename($file));
+        $this->line('Database saved: '.basename($file));
 
         return true;
     }
@@ -97,7 +97,7 @@ class RunBackup extends Command
             return false;
         }
 
-        $zip = new ZipArchive();
+        $zip = new ZipArchive;
 
         if ($zip->open($zipFile, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
             $this->error('Cannot create the uploads archive.');
@@ -116,7 +116,7 @@ class RunBackup extends Command
         }
 
         $zip->close();
-        $this->line('Uploads saved: ' . basename($zipFile));
+        $this->line('Uploads saved: '.basename($zipFile));
 
         return true;
     }

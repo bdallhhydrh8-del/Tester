@@ -40,6 +40,6 @@ class PhoneNormalizer
             return null;
         }
 
-        return '+967' . $national;
+        return '+967'.$national;
     }
 }

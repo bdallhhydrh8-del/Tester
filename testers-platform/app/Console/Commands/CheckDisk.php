@@ -27,7 +27,7 @@ class CheckDisk extends Command
         $freePercent = round($free / $total * 100, 1);
         $low = $freePercent < config('tester.disk_alert_free_percent');
 
-        // Dev 4 can read this from the cache to show the alert on the overview page
+        // Cache the alert for the overview page.
         Cache::forever('disk_status', [
             'free_percent' => $freePercent,
             'low' => $low,

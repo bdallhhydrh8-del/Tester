@@ -2,7 +2,7 @@
 
 "Test it for me" is a Laravel 12 API for running usability tests on websites and apps. An administrator creates a project, defines an ordered set of tasks called **cards**, and shares an invitation link. Testers work through the cards, record whether they completed each task, and optionally submit feedback or screenshots. Administrators review completion rates, task times and reported issues, then export the results.
 
-The backend lives in [testers-platform](testers-platform/). The tester and administrator interfaces are separate clients. Opening the API server at `/` displays Laravel’s welcome page.
+The backend lives in [testers-platform](testers-platform/). The tester and administrator interfaces are separate clients. Opening the API server at `/` returns a JSON service identifier.
 
 [Local setup](#local-setup) · [API access](#api-access) · [Operations](#operations)
 

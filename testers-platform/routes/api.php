@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\ExportController;
 use App\Http\Controllers\Api\FileController;
 use App\Http\Controllers\Api\InvitationController;
+use App\Http\Controllers\Api\IssueController;
 use App\Http\Controllers\Api\LinkController;
 use App\Http\Controllers\Api\NotesController;
 use App\Http\Controllers\Api\OverviewController;
@@ -20,9 +21,7 @@ use App\Http\Controllers\Api\TesterCardController;
 use App\Http\Controllers\Api\TesterController;
 use App\Http\Controllers\Api\TesterProjectController;
 use App\Http\Controllers\Api\UploadController;
-use App\Http\Controllers\Api\IssueController;
 use Illuminate\Support\Facades\Route;
-
 
 // Public (no login). Rate limited per IP.
 
@@ -42,8 +41,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/me', [AuthController::class, 'me']);
 });
 
-
-//Tester (Dev 3). Final URLs: /api/tester/...
+// Tester routes under /api/tester
 
 Route::middleware(['auth:sanctum', 'role:tester'])
     ->prefix('tester')
@@ -81,9 +79,7 @@ Route::middleware(['auth:sanctum', 'role:tester'])
             });
     });
 
-
-
-//Any admin (admin or SuperAdmin)
+// Any admin (admin or SuperAdmin)
 
 Route::middleware(['auth:sanctum', 'role:admin'])->group(function () {
 
@@ -91,19 +87,19 @@ Route::middleware(['auth:sanctum', 'role:admin'])->group(function () {
     Route::get('/profile', [ProfileController::class, 'show']);
     Route::patch('/profile', [ProfileController::class, 'update']);
 
-    // Testers (Dev 1)
+    // Testers
     Route::get('/testers', [TesterController::class, 'index']);
     Route::get('/testers/{id}', [TesterController::class, 'show'])->whereNumber('id');
     Route::patch('/testers/{id}', [TesterController::class, 'update'])->whereNumber('id');
 
-    // Invitation links (Dev 1). 
+    // Invitation links.
     Route::get('/invitations', [InvitationController::class, 'index']);
     Route::post('/invitations', [InvitationController::class, 'store']);
     Route::get('/invitations/{id}', [InvitationController::class, 'show'])->whereNumber('id');
     Route::post('/invitations/{id}/disable', [InvitationController::class, 'disable'])->whereNumber('id');
     Route::post('/invitations/{id}/projects', [InvitationController::class, 'addProjects'])->whereNumber('id');
 
-    // Projects, cards, default cards (Dev 2)
+    // Projects, cards, default cards
     Route::get('/projects', [ProjectController::class, 'index']);
     Route::post('/projects', [ProjectController::class, 'store']);
     Route::get('/projects/{project}', [ProjectController::class, 'show'])->whereNumber('project');
@@ -119,12 +115,11 @@ Route::middleware(['auth:sanctum', 'role:admin'])->group(function () {
     Route::get('/settings/default-cards', [SettingController::class, 'showDefaultCards']);
     Route::put('/settings/default-cards', [SettingController::class, 'updateDefaultCards']);
 
-    // Results, overview, export (Dev 4)
+    // Results, overview, export
     Route::get('/overview', OverviewController::class);
 
-    // Issues (Dev 4): UC8
+    // Issues: UC8
     Route::get('/issues', [IssueController::class, 'index']);
-      
 
     Route::prefix('projects/{project}')->where(['project' => '[0-9]+'])->group(function () {
         Route::get('dashboard', DashboardController::class);
@@ -135,20 +130,19 @@ Route::middleware(['auth:sanctum', 'role:admin'])->group(function () {
         Route::get('summary', SummaryController::class);
         Route::post('export/csv', [ExportController::class, 'csv']);
         Route::get('results/times', [ResultsController::class, 'times']);
-        Route::post('report', [ExportController::class, 'report']);         // was GET; now takes selected_ids
+        Route::post('report', [ExportController::class, 'report']);
         Route::post('export/issues', [ExportController::class, 'issues']);
         Route::get('issues/{issue}', [IssueController::class, 'show'])->whereNumber('issue');
         Route::patch('issues/{issue}/status', [IssueController::class, 'updateStatus'])->whereNumber('issue');
         Route::patch('issues/{issue}/group-status', [IssueController::class, 'updateGroupStatus'])->whereNumber('issue');
-        Route::put('issues/{issue}/note', [IssueController::class, 'saveNote'])->whereNumber('issue');        
+        Route::put('issues/{issue}/note', [IssueController::class, 'saveNote'])->whereNumber('issue');
     });
 
     // Private files (tester screenshots)
     Route::get('/files/{id}', [FileController::class, 'show'])->whereNumber('id');
 });
 
-
-//SuperAdmin only (Dev 1)
+// SuperAdmin only
 
 Route::middleware(['auth:sanctum', 'role:super_admin'])->group(function () {
     Route::get('/admins', [AdminController::class, 'index']);

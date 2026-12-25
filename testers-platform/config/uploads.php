@@ -1,9 +1,5 @@
 <?php
 
-/*
- * Upload defaults. Used until Dev 2's `settings` table is merged; after that,
- * UploadSettings reads the admin's values first and falls back to these.
- */
 return [
 
     // Disk defined in config/filesystems.php. Never served from the web root.

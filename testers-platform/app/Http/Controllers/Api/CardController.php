@@ -18,13 +18,13 @@ class CardController extends Controller
 {
     use RespondsWithErrors;
 
-    // GET /projects/{project}/cards 
+    // GET /projects/{project}/cards
     public function index(Project $project): AnonymousResourceCollection
     {
         return CardResource::collection($project->cards)->additional(['message' => 'ok']);
     }
 
-    // POST /projects/{project}/cards: added at the end 
+    // POST /projects/{project}/cards: added at the end
     public function store(StoreCardRequest $request, Project $project): JsonResponse
     {
         $card = DB::transaction(function () use ($request, $project) {
@@ -32,7 +32,7 @@ class CardController extends Controller
 
             return $project->cards()
                 ->create([...$request->validated(), 'position' => $position])
-                ->refresh(); 
+                ->refresh();
         });
 
         return (new CardResource($card))
@@ -50,7 +50,7 @@ class CardController extends Controller
             ->additional(['message' => 'Card updated']);
     }
 
-    // DELETE /cards/{card}: soft delete, old answers keep their snapshot 
+    // DELETE /cards/{card}: soft delete, old answers keep their snapshot
     public function destroy(Card $card): JsonResponse
     {
         DB::transaction(function () use ($card) {
@@ -62,7 +62,7 @@ class CardController extends Controller
         return response()->json(['data' => null, 'message' => 'Card deleted']);
     }
 
-    // PUT /projects/{project}/cards/order  body: { "card_ids": [3, 1, 2] } 
+    // PUT /projects/{project}/cards/order  body: { "card_ids": [3, 1, 2] }
     public function reorder(Request $request, Project $project): JsonResponse|AnonymousResourceCollection
     {
         $request->validate([

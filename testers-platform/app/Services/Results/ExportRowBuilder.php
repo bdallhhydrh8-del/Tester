@@ -33,7 +33,6 @@ class ExportRowBuilder
         }
     }
 
-   
     public static function guard(mixed $value): string
     {
         $text = (string) $value;
@@ -41,7 +40,7 @@ class ExportRowBuilder
         return preg_match('/^[=+\-@\t\r]/', $text) ? "'".$text : $text;
     }
 
-        private function customCell(array $questions, array $answers): string
+    private function customCell(array $questions, array $answers): string
     {
         $labels = [];
         foreach ($questions as $q) {

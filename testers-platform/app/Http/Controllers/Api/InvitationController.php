@@ -129,7 +129,7 @@ class InvitationController extends Controller
 
     private function present(Invitation $invitation): array
     {
-        $url = $this->frontendBase() . '/join/' . $invitation->token;
+        $url = $this->frontendBase().'/join/'.$invitation->token;
 
         return [
             'id' => $invitation->id,
@@ -140,7 +140,7 @@ class InvitationController extends Controller
             'joined_count' => (int) $invitation->joined_count,
             'projects_count' => (int) $invitation->projects_count,
             'share_url' => $url,
-            'whatsapp_url' => 'https://wa.me/?text=' . rawurlencode($invitation->name . ': ' . $url),
+            'whatsapp_url' => 'https://wa.me/?text='.rawurlencode($invitation->name.': '.$url),
         ];
     }
 
@@ -157,9 +157,10 @@ class InvitationController extends Controller
         if ($origin) {
             $parts = parse_url($origin);
             $host = $parts['host'] ?? null;
-            if ($host && !in_array($host, ['localhost', '127.0.0.1', '::1'], true)) {
-                $port = isset($parts['port']) ? ':' . $parts['port'] : '';
-                return ($parts['scheme'] ?? 'http') . '://' . $host . $port;
+            if ($host && ! in_array($host, ['localhost', '127.0.0.1', '::1'], true)) {
+                $port = isset($parts['port']) ? ':'.$parts['port'] : '';
+
+                return ($parts['scheme'] ?? 'http').'://'.$host.$port;
             }
         }
 

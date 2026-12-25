@@ -16,9 +16,8 @@ use Throwable;
 /**
  * Nightly cleanup of uploaded files. Scheduled in routes/console.php.
  *
- *  1. Files older than the retention period (if one is set).
- *  2. Files uploaded but never attached to a response or issue, after 24 hours.
- *  3. Chunked uploads left unfinished, and old finished session rows.
+ *  1. Files uploaded but never attached to a response or issue, after 24 hours.
+ *  2. Chunked uploads left unfinished, and old finished session rows.
  */
 class CleanupFilesJob implements ShouldQueue
 {
@@ -42,8 +41,6 @@ class CleanupFilesJob implements ShouldQueue
     {
         return Storage::disk($this->settings->disk());
     }
-
- 
 
     /** Files that were uploaded but never used. */
     private function purgeUnattached(): int

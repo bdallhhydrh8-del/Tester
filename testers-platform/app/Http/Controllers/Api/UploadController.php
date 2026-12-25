@@ -2,30 +2,24 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Contracts\UploadService;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Tester\ChunkRequest;
 use App\Http\Requests\Tester\InitUploadRequest;
+use App\Http\Requests\Tester\UploadImageRequest;
 use App\Services\ChunkedUploadService;
 use App\Support\UploadSettings;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use App\Contracts\UploadService;
-use App\Http\Requests\Tester\UploadImageRequest;
 
-/**
- * Chunked (resumable) uploads for testers.
- *
- * TODO: store() for single-image uploads is added once the UploadService
- * interface is agreed with Dev 4.
- */
+/** Single-image and resumable uploads for testers. */
 class UploadController extends Controller
 {
     public function __construct(
         private ChunkedUploadService $chunked,
         private UploadSettings $settings,
-         private UploadService $images,
-        
-        
+        private UploadService $images,
+
     ) {}
 
     /** POST /tester/uploads/init */
@@ -87,7 +81,6 @@ class UploadController extends Controller
         return $this->respond(null);
     }
 
-    // Replace with Dev 1's response helper if the project has one.
     private function respond(mixed $data, ?string $message = null, int $status = 200): JsonResponse
     {
         return response()->json(['data' => $data, 'message' => $message], $status);

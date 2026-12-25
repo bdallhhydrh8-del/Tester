@@ -4,9 +4,8 @@ namespace App\Models;
 
 use App\Enums\ProjectStatus;
 use App\Enums\ProjectType;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-
+use Illuminate\Database\Eloquent\Model;
 
 class Project extends Model
 {
@@ -27,9 +26,8 @@ class Project extends Model
         ];
     }
 
-    
     // The one function that says whether testers can answer in this project.
-     
+
     public function acceptsAnswers(): bool
     {
         return $this->status === ProjectStatus::Live;
@@ -41,8 +39,7 @@ class Project extends Model
     }
 
     public function accesses()
-{
-    return $this->hasMany(ProjectAccess::class);
-}
-
+    {
+        return $this->hasMany(ProjectAccess::class);
+    }
 }

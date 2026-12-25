@@ -14,7 +14,7 @@ class ProjectProgressService
 {
     /**
      * @param  Collection<int, ProjectAccess>  $accesses
-     * @return array<int, array{completed: int, total: int}>  keyed by access id
+     * @return array<int, array{completed: int, total: int}> keyed by access id
      */
     public function forAccesses(Collection $accesses): array
     {

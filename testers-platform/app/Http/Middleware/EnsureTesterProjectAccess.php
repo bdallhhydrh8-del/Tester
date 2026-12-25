@@ -13,12 +13,12 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Shared by every tester route that has a {project} in its path (Dev 3 and Dev 4).
+ * Shared by every tester route that has a {project} in its path.
  *
  *   tester.project              the project is live and the tester has access to it
  *   tester.project:expect-card  also: the {card} is the one the tester must do next
  *
- * Use the plain form for routes that work on any card, such as problem reports.
+ * Use expect-card for submissions and problem reports.
  * After it passes, controllers can read:
  *   $request->attributes->get('project')          the Project
  *   $request->attributes->get('project_access')   this tester's ProjectAccess
@@ -26,9 +26,7 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class EnsureTesterProjectAccess
 {
-    public function __construct(private CardFlowService $flow)
-    {
-    }
+    public function __construct(private CardFlowService $flow) {}
 
     public function handle(Request $request, Closure $next, ?string $mode = null): Response
     {
@@ -40,7 +38,7 @@ class EnsureTesterProjectAccess
             throw new TesterFlowException('project_not_found', 404);
         }
 
-       $access = ProjectAccess::currentFor($request->user()->id, $project->id);
+        $access = ProjectAccess::currentFor($request->user()->id, $project->id);
 
         if (! $access) {
             throw new TesterFlowException('project_not_found', 404);

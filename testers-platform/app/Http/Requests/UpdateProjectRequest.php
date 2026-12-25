@@ -18,7 +18,7 @@ class UpdateProjectRequest extends FormRequest
         // Status is not here: it changes only through POST /projects/{id}/status
         return [
             'name' => ['sometimes', 'required', 'string', 'max:255',
-            Rule::unique('projects', 'name')->ignore($this->route('project'))],
+                Rule::unique('projects', 'name')->ignore($this->route('project'))],
             'type' => ['sometimes', 'required', Rule::enum(ProjectType::class)],
             'link' => ['sometimes', 'nullable', 'url:http,https', 'max:2048'],
             'note' => ['sometimes', 'nullable', 'string', 'max:2000'],

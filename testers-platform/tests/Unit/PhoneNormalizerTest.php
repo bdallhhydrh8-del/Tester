@@ -10,7 +10,7 @@ class PhoneNormalizerTest extends TestCase
     public function test_accepted_formats_all_become_the_same_number(): void
     {
         foreach (['777123456', '0777123456', '+967777123456', '00967777123456', '967777123456',
-                  '+967 777 123 456', '٠٧٧٧١٢٣٤٥٦'] as $input) {
+            '+967 777 123 456', '٠٧٧٧١٢٣٤٥٦'] as $input) {
             $this->assertSame('+967777123456', PhoneNormalizer::normalize($input), $input);
         }
     }
