@@ -4,7 +4,7 @@
 
 The backend lives in [testers-platform](testers-platform/). The tester and administrator interfaces are separate clients. Opening the API server at `/` displays Laravel’s welcome page.
 
-[Local setup](#local-setup) · [API access](#api-access) · [Tests and known issues](testers-platform/README.md) · [Operations](#operations)
+[Local setup](#local-setup) · [API access](#api-access) · [Operations](#operations)
 
 ## Roles and workflow
 
